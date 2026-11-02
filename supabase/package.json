@@ -1,0 +1,19 @@
+{
+  "name": "@inv3d/db",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.12",
+    "@types/node": "^26.6.5",
+    "exceljs": "^4.4.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.5"
+  },
+  "dependencies": {
+    "@inv3d/core": "*"
+  }
+}

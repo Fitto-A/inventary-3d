@@ -1,0 +1,191 @@
+import { useEffect, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import clsx from 'clsx';
+import { X } from 'lucide-react';
+
+const control =
+  'w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/70 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 disabled:bg-canvas disabled:text-muted';
+
+export function Field({ label, hint, children, className }: { label: string; hint?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <label className={clsx('block space-y-1.5', className)}>
+      <span className="text-sm font-medium text-ink">{label}</span>
+      {children}
+      {hint && <span className="block text-xs text-muted">{hint}</span>}
+    </label>
+  );
+}
+
+export function Select({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <select className={clsx(control, 'pr-8', className)} {...props}>
+      {children}
+    </select>
+  );
+}
+
+export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea rows={2} className={clsx(control, className)} {...props} />;
+}
+
+export function NumberInput({
+  value,
+  onChange,
+  className,
+  allowEmpty,
+  ...props
+}: {
+  value: number | null;
+  onChange: (value: number | null) => void;
+  allowEmpty?: boolean;
+  className?: string;
+  min?: number;
+  max?: number;
+  step?: number | 'any';
+  placeholder?: string;
+  disabled?: boolean;
+  'aria-label'?: string;
+}) {
+  return (
+    <input
+      type="number"
+      inputMode="decimal"
+      step={props.step ?? 'any'}
+      className={clsx(control, 'tabular-nums', className)}
+      value={value ?? ''}
+      onChange={(e) => {
+        const raw = e.target.value;
+        if (raw === '') onChange(allowEmpty ? null : 0);
+        else onChange(Number(raw));
+      }}
+      {...props}
+    />
+  );
+}
+
+export function Checkbox({ label, checked, onChange }: { label: ReactNode; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-2 text-sm">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="size-4 rounded border-line accent-brand-500"
+      />
+      {label}
+    </label>
+  );
+}
+
+export function Modal({
+  open,
+  title,
+  onClose,
+  children,
+  footer,
+  size = 'md',
+}: {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  footer?: ReactNode;
+  size?: 'md' | 'lg' | 'xl';
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="absolute inset-0 bg-ink/40" onClick={onClose} />
+      <div
+        className={clsx(
+          'relative flex max-h-[92vh] w-full flex-col rounded-t-2xl bg-surface shadow-xl sm:rounded-2xl',
+          size === 'md' && 'sm:max-w-lg',
+          size === 'lg' && 'sm:max-w-2xl',
+          size === 'xl' && 'sm:max-w-4xl',
+        )}
+      >
+        <div className="flex items-center justify-between border-b border-line px-5 py-4">
+          <h2 className="font-semibold">{title}</h2>
+          <button aria-label="Cerrar" onClick={onClose} className="rounded-lg p-1 text-muted hover:bg-canvas hover:text-ink">
+            <X className="size-5" />
+          </button>
+        </div>
+        <div className="flex-1 overflow-y-auto px-5 py-5">{children}</div>
+        {footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; onChange: (v: T) => void; tabs: { value: T; label: ReactNode }[] }) {
+  return (
+    <div className="mb-6 flex gap-1 border-b border-line">
+      {tabs.map((t) => (
+        <button
+          key={t.value}
+          onClick={() => onChange(t.value)}
+          className={clsx(
+            '-mb-px border-b-2 px-4 py-2 text-sm font-medium transition-colors',
+            value === t.value ? 'border-brand-500 text-brand-700' : 'border-transparent text-muted hover:text-ink',
+          )}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Notice({ tone = 'success', children }: { tone?: 'success' | 'info'; children: ReactNode }) {
+  return (
+    <p
+      role="status"
+      className={clsx('rounded-lg px-3 py-2 text-sm', tone === 'success' ? 'bg-emerald-50 text-emerald-800' : 'bg-sky-50 text-sky-800')}
+    >
+      {children}
+    </p>
+  );
+}
+
+/** Minutos ↔ horas y minutos, para tiempos de impresión. */
+export function DurationInput({ minutes, onChange }: { minutes: number; onChange: (m: number) => void }) {
+  const h = Math.floor(minutes / 60);
+  const m = Math.round(minutes - h * 60);
+  return (
+    <div className="flex items-center gap-2">
+      <NumberInput aria-label="Horas" value={h} min={0} step={1} onChange={(v) => onChange((v ?? 0) * 60 + m)} className="w-20" />
+      <span className="text-sm text-muted">h</span>
+      <NumberInput aria-label="Minutos" value={m} min={0} max={59} step={1} onChange={(v) => onChange(h * 60 + (v ?? 0))} className="w-20" />
+      <span className="text-sm text-muted">min</span>
+    </div>
+  );
+}
+
+const ALIGN = { left: 'text-left', right: 'text-right tabular-nums', center: 'text-center' } as const;
+
+export function Th({ children, align = 'left', className }: { children?: ReactNode; align?: keyof typeof ALIGN; className?: string }) {
+  return <th className={clsx('px-3 py-3 font-medium first:pl-5 last:pr-5', ALIGN[align], className)}>{children}</th>;
+}
+
+export function Td({ children, align = 'left', className }: { children?: ReactNode; align?: keyof typeof ALIGN; className?: string }) {
+  return <td className={clsx('px-3 py-3 first:pl-5 last:pr-5', ALIGN[align], className)}>{children}</td>;
+}
+
+export function TableShell({ head, children }: { head: ReactNode; children: ReactNode }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead className="bg-canvas text-xs uppercase tracking-wide text-muted">
+          <tr>{head}</tr>
+        </thead>
+        <tbody className="divide-y divide-line">{children}</tbody>
+      </table>
+    </div>
+  );
+}

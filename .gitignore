@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env
+.env.local
+*.local
+.DS_Store
+coverage/
+supabase/.temp/
+supabase/.branches/
+
+# Datos reales del negocio: no versionar
+*.xlsx
+
+# Datos de conexión locales
+supabase-db.txt
