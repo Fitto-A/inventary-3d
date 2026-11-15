@@ -1,11 +1,45 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { listVariantStock } from '@inv3d/core';
+import { listVariantStock, type ColorOption, type ProductOption } from '@inv3d/core';
 import { useBusiness } from './session';
 import { supabase } from './supabase';
 
 export function useVariantStock() {
   const business = useBusiness();
   return useQuery({ queryKey: ['variant_stock', business.id], queryFn: () => listVariantStock(supabase, business.id) });
+}
+
+export function useProducts() {
+  const business = useBusiness();
+  return useQuery({
+    queryKey: ['products', business.id],
+    queryFn: async (): Promise<ProductOption[]> => {
+      const { data, error } = await supabase
+        .from('products')
+        .select('id, code, name, list_price, color_slots, color_slot_labels, active')
+        .eq('business_id', business.id)
+        .eq('active', true)
+        .order('name');
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function useColors() {
+  const business = useBusiness();
+  return useQuery({
+    queryKey: ['colors', business.id],
+    queryFn: async (): Promise<ColorOption[]> => {
+      const { data, error } = await supabase
+        .from('colors')
+        .select('id, name, code, hex, active')
+        .eq('business_id', business.id)
+        .eq('active', true)
+        .order('name');
+      if (error) throw error;
+      return data;
+    },
+  });
 }
 
 export function usePaymentMethods() {

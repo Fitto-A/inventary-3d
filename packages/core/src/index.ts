@@ -7,4 +7,5 @@ export * from './schemas';
 export * from './sku';
 export * from './stock';
 export * from './types';
+export * from './variants';
 export type { Database, Json, Tables, TablesInsert, TablesUpdate } from './database.types';

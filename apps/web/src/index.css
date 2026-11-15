@@ -1,20 +1,149 @@
 @import 'tailwindcss';
 
-@theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+/* `dark:` de Tailwind sigue al tema elegido (data-theme en <html>), no solo al sistema. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-  --color-brand-50: #fff7ed;
-  --color-brand-100: #ffedd5;
-  --color-brand-200: #fed7aa;
-  --color-brand-500: #f97316;
-  --color-brand-600: #ea580c;
-  --color-brand-700: #c2410c;
+/*
+ * Paleta. Este es el único lugar donde viven los colores del panel: los componentes usan
+ * las clases de Tailwind que salen de acá (bg-surface, text-ink, text-danger, bg-success-soft…).
+ * El tema se elige en src/lib/theme.ts y se aplica antes de pintar con el script de index.html.
+ *
+ * Idea: grafito y aluminio de la impresora, con el naranja del filamento para lo que hay que hacer.
+ */
+:root {
+  color-scheme: light;
 
-  --color-surface: #ffffff;
-  --color-canvas: #f7f6f3;
-  --color-line: #e7e5e0;
-  --color-ink: #1c1917;
-  --color-muted: #78716c;
+  --c-canvas: #eceef1; /* placa de aluminio */
+  --c-surface: #ffffff;
+  --c-raised: #f6f7f9; /* fondo de filas, chips y cabeceras dentro de una superficie */
+  --c-line: #dadde3;
+  --c-ink: #17191e; /* grafito */
+  --c-muted: #5d636e;
+  --c-on-brand: #ffffff; /* texto sobre bg-brand-500 */
+  --c-backdrop: rgb(23 25 30 / 0.45); /* fondo detrás de modales y menús */
+
+  /* Escala de marca: 50–200 son fondos suaves, 500–600 rellenos, 700 texto sobre fondo neutro. */
+  --c-brand-50: #f7f0f8;
+  --c-brand-100: #efe1f1;
+  --c-brand-200: #dcc0e0;
+  --c-brand-500: #88498f; /* violeta ciruela: el acento de las acciones */
+  --c-brand-600: #743d7a;
+  --c-brand-700: #5e3163;
+
+  /*
+   * Secundario: topo cálido, para acciones opcionales o poco frecuentes (ej. "+ Anotar fallidas")
+   * que tienen que verse tocables sin competir con el violeta. accent para rellenos y bordes,
+   * accent-text para texto e íconos (A27E6F no llega a 4,5:1 sobre blanco), accent-soft para fondos.
+   */
+  --c-accent: #a27e6f;
+  --c-accent-text: #86675a;
+  --c-accent-soft: #f5efec;
+
+  /* Líneas de capa: el trazo del filamento en el panel de impresión. */
+  --c-layer: rgb(136 73 143 / 0.2);
+
+  /* Estados: el color base es para texto e íconos, -soft para fondos de avisos y badges. */
+  --c-success: #307351;
+  --c-success-soft: #e8f2ec;
+  --c-warning: #a35207;
+  --c-warning-soft: #fdf3dc;
+  --c-danger: #d42020;
+  --c-danger-soft: #fdecec;
+  --c-info: #0b62a0;
+  --c-info-soft: #e7f2fb;
+  /* Estado "Revisar": gris pizarra, para no confundirse con el violeta de las acciones. */
+  --c-special: #475569;
+  --c-special-soft: #eef1f5;
+
+  /* Series de gráficos (composición del costo). Paleta categórica validada para daltonismo. */
+  --c-series-1: #2a78d6;
+  --c-series-2: #eb6834;
+  --c-series-3: #1baf7a;
+  --c-series-4: #eda100;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --c-canvas: #121419;
+  --c-surface: #1a1d23;
+  --c-raised: #21252c;
+  --c-line: #2d3139;
+  --c-ink: #eceef2;
+  --c-muted: #9aa1ad;
+  --c-on-brand: #ffffff;
+  --c-backdrop: rgb(0 0 0 / 0.6);
+
+  --c-brand-50: #241a27;
+  --c-brand-100: #33233a;
+  --c-brand-200: #553a5b;
+  --c-brand-500: #9d5ea4; /* más claro que en el tema claro: se lee sobre fondo oscuro */
+  --c-brand-600: #c69ccb;
+  --c-brand-700: #dcbfe0;
+
+  --c-accent: #a27e6f;
+  --c-accent-text: #b8978a; /* más claro: se lee sobre fondo oscuro */
+  --c-accent-soft: #2a2421;
+
+  --c-layer: rgb(180 125 187 / 0.16);
+
+  --c-success: #55ab7f;
+  --c-success-soft: #14261c;
+  --c-warning: #f5b83d;
+  --c-warning-soft: #2d2412;
+  --c-danger: #f77b7b;
+  --c-danger-soft: #331a1b;
+  --c-info: #5bb8f5;
+  --c-info-soft: #112738;
+  --c-special: #b4bfcf;
+  --c-special-soft: #262c35;
+
+  --c-series-1: #3987e5;
+  --c-series-2: #d95926;
+  --c-series-3: #199e70;
+  --c-series-4: #c98500;
+}
+
+@theme inline {
+  --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: var(--c-canvas);
+  --color-surface: var(--c-surface);
+  --color-raised: var(--c-raised);
+  --color-line: var(--c-line);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-on-brand: var(--c-on-brand);
+  --color-backdrop: var(--c-backdrop);
+  --color-layer: var(--c-layer);
+
+  --color-brand-50: var(--c-brand-50);
+  --color-brand-100: var(--c-brand-100);
+  --color-brand-200: var(--c-brand-200);
+  --color-brand-500: var(--c-brand-500);
+  --color-brand-600: var(--c-brand-600);
+  --color-brand-700: var(--c-brand-700);
+
+  --color-accent: var(--c-accent);
+  --color-accent-text: var(--c-accent-text);
+  --color-accent-soft: var(--c-accent-soft);
+
+  --color-success: var(--c-success);
+  --color-success-soft: var(--c-success-soft);
+  --color-warning: var(--c-warning);
+  --color-warning-soft: var(--c-warning-soft);
+  --color-danger: var(--c-danger);
+  --color-danger-soft: var(--c-danger-soft);
+  --color-info: var(--c-info);
+  --color-info-soft: var(--c-info-soft);
+  --color-special: var(--c-special);
+  --color-special-soft: var(--c-special-soft);
+
+  --color-series-1: var(--c-series-1);
+  --color-series-2: var(--c-series-2);
+  --color-series-3: var(--c-series-3);
+  --color-series-4: var(--c-series-4);
 }
 
 html,
@@ -25,4 +154,96 @@ body,
 
 body {
   @apply bg-canvas text-ink font-sans antialiased;
+  font-size: 15px;
+}
+
+/* Foco visible y consistente en todo lo que se puede usar con teclado. */
+:where(a, button, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--c-brand-500);
+  outline-offset: 2px;
+}
+
+/*
+ * Mano en todo lo que se puede tocar. Tailwind deja los botones con la flecha por defecto.
+ * Va en la capa base para que las clases (por ejemplo disabled:cursor-not-allowed) le ganen.
+ */
+@layer base {
+  :where(button, [role='button'], [role='tab'], a[href], select, summary, label:has(input[type='checkbox'], input[type='radio']), input[type='checkbox'], input[type='radio'], input[type='file']):not(:disabled) {
+    cursor: pointer;
+  }
+  input[type='date']::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+  }
+  :where(button, select, input, textarea):disabled {
+    cursor: not-allowed;
+  }
+}
+
+/* Títulos en la tipografía de display, con el ancho óptico que da su carácter. */
+.font-display {
+  font-optical-sizing: auto;
+  letter-spacing: -0.02em;
+}
+
+/*
+ * Textura de líneas de capa (como las de una pieza impresa en FDM). Es el único adorno del panel:
+ * se usa solo en la cola de impresión de Inicio y en la pantalla de ingreso.
+ */
+.layer-lines {
+  background-image: repeating-linear-gradient(to bottom, var(--c-layer) 0 1px, transparent 1px 5px);
+}
+
+/* Relleno de barra como capas depositadas: líneas de filamento con una separación mínima. */
+.layer-fill {
+  background-image: repeating-linear-gradient(to bottom, var(--c-brand-500) 0 2px, transparent 2px 3px);
+}
+
+/* La cola de impresión "se imprime" de abajo hacia arriba al abrir Inicio. Una sola vez. */
+@keyframes print-up {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.print-up {
+  animation: print-up 900ms steps(18, end) both;
+}
+
+/* Texto "impreso": el relleno son capas de filamento. Para el logotipo del ingreso. */
+.layer-text {
+  background-image: repeating-linear-gradient(to bottom, var(--c-brand-500) 0 3px, transparent 3px 4px);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Cabezal: la línea de la capa actual sube junto con print-up y desaparece al terminar. */
+@keyframes print-head {
+  from {
+    bottom: 0;
+    opacity: 1;
+  }
+  94% {
+    opacity: 1;
+  }
+  to {
+    bottom: 100%;
+    opacity: 0;
+  }
+}
+
+.print-head {
+  animation: print-head 900ms steps(18, end) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .print-up {
+    animation: none;
+  }
+  .print-head {
+    display: none;
+  }
 }

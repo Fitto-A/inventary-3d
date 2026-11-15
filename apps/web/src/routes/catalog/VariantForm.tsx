@@ -3,19 +3,12 @@ import { X } from 'lucide-react';
 import { buildSku, isValidSku, type Tables } from '@inv3d/core';
 import { Checkbox, Field, Modal, NumberInput, Select, Textarea } from '../../components/forms';
 import { Options } from '../../components/pickers';
-import { Button, ErrorMessage, Input } from '../../components/ui';
+import { Button, ColorSwatch, ErrorMessage, Input } from '../../components/ui';
 import { friendlyError, useSaveMutation, useSettings, useTable } from '../../lib/data';
 import { useBusiness } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
 
-export function ColorSwatch({ hex, className = 'size-4' }: { hex: string | null; className?: string }) {
-  return (
-    <span
-      className={`inline-block shrink-0 rounded-full ring-1 ring-inset ring-ink/15 ${className}`}
-      style={{ background: hex ?? 'repeating-linear-gradient(45deg,#e7e5e0 0 3px,#fff 3px 6px)' }}
-    />
-  );
-}
+export { ColorSwatch };
 
 /** Alta o edición de una variante: colores en orden, SKU sugerido, aviso de stock y ubicación. */
 export function VariantForm({

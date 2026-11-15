@@ -4,6 +4,8 @@ import { formatMinutes } from './format';
 import { saleSchema } from './schemas';
 import { buildSku, suggestColorCode } from './sku';
 import { stockStatus, toPrint } from './stock';
+import type { VariantStockRow } from './types';
+import { resolveCombination, slotLabel, variantRef, type ColorOption, type ProductOption } from './variants';
 
 describe('costos (mismos valores que la planilla)', () => {
   const plaPerGram =
@@ -115,5 +117,50 @@ describe('formato', () => {
     expect(formatMinutes(70)).toBe('1 h 10 min');
     expect(formatMinutes(119.6)).toBe('2 h');
     expect(formatMinutes(45)).toBe('45 min');
+  });
+});
+
+describe('variantes por combinación de colores', () => {
+  const colors: ColorOption[] = [
+    { id: 'c-bla', name: 'Blanco', code: 'BLA', hex: null, active: true },
+    { id: 'c-ama', name: 'Amarillo', code: 'AMA', hex: null, active: true },
+  ];
+  const fidget: ProductOption = {
+    id: 'p-fidg', code: 'FIDG', name: 'Fidget con rueda', list_price: 3000,
+    color_slots: 2, color_slot_labels: ['Cuerpo', ''], active: true,
+  };
+  const existing = {
+    variant_id: 'v-1', product_id: 'p-fidg', sku: 'FIDG-BLA-AMA', product_name: 'Fidget con rueda',
+    colors: 'Blanco, Amarillo', color_ids: ['c-bla', 'c-ama'], on_hand: 4, list_price: 3500, active: true,
+  } as VariantStockRow;
+
+  it('usa la variante existente si la combinación ya está', () => {
+    const choice = resolveCombination([existing], fidget, ['c-bla', 'c-ama'], colors);
+    expect(choice).toMatchObject({ variant_id: 'v-1', on_hand: 4 });
+    expect(variantRef(choice)).toEqual({ variant_id: 'v-1' });
+  });
+
+  it('una combinación nueva lleva el SKU que va a crear la base', () => {
+    const choice = resolveCombination([existing], fidget, ['c-ama', 'c-bla'], colors);
+    expect(choice).toMatchObject({ variant_id: null, sku: 'FIDG-AMA-BLA', colors: 'Amarillo, Blanco', on_hand: 0, list_price: 3000 });
+    expect(variantRef(choice)).toEqual({ product_id: 'p-fidg', color_ids: ['c-ama', 'c-bla'] });
+  });
+
+  it('el mismo color en todas las partes es una variante de un solo color', () => {
+    const choice = resolveCombination([existing], fidget, ['c-ama', 'c-ama'], colors);
+    expect(choice).toMatchObject({ variant_id: null, sku: 'FIDG-AMA', colors: 'Amarillo' });
+    // A la base se le mandan todas las partes, como lleva el producto.
+    expect(variantRef(choice)).toEqual({ product_id: 'p-fidg', color_ids: ['c-ama', 'c-ama'] });
+  });
+
+  it('reusa una variante de un solo color cargada antes a mano', () => {
+    const single = { ...existing, variant_id: 'v-2', sku: 'FIDG-AMA', colors: 'Amarillo', color_ids: ['c-ama'], on_hand: 2 };
+    const choice = resolveCombination([existing, single], fidget, ['c-ama', 'c-ama'], colors);
+    expect(choice).toMatchObject({ variant_id: 'v-2', on_hand: 2 });
+  });
+
+  it('nombra cada color por su parte o por su número', () => {
+    expect(slotLabel(fidget, 0)).toBe('Cuerpo');
+    expect(slotLabel(fidget, 1)).toBe('Color 2');
   });
 });

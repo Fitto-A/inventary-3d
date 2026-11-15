@@ -1,32 +1,49 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AtSign, Mail, Pencil, Phone, Plus, Search, Users } from 'lucide-react';
+import { AtSign, Mail, MessageCircle, Pencil, Plus, Users } from 'lucide-react';
+import clsx from 'clsx';
 import { ORDER_STATUS, formatMoney, normalizeText, type Database } from '@inv3d/core';
 import { Field, Modal, TableShell, Td, Textarea, Th } from '../../components/forms';
-import { Button, Card, EmptyState, ErrorMessage, Input, PageHeader } from '../../components/ui';
+import { Button, Card, EmptyState, ErrorMessage, FilterChip, Input, PageHeader, SearchInput } from '../../components/ui';
 import { friendlyError, tableApi, useSaveMutation, useView } from '../../lib/data';
+import { daysAgo, sinceLabel } from '../../lib/dates';
 import { useBusiness } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
+import { COLUMN_DOT } from '../orders/OrdersPage';
 import { formatDay } from '../sell/SalesHistory';
 
 type CustomerRow = Database['public']['Views']['customer_summary']['Row'];
+type Quick = 'all' | 'open' | 'dormant';
+
+/** Compraron alguna vez pero no en los últimos 90 días: para volver a escribirles. */
+const DORMANT_DAYS = 90;
 
 export function CustomersPage() {
   const business = useBusiness();
   const customers = useView('customer_summary');
   const [search, setSearch] = useState('');
+  const [quick, setQuick] = useState<Quick>('all');
   const [editing, setEditing] = useState<CustomerRow | 'new' | null>(null);
   const [viewing, setViewing] = useState<CustomerRow | null>(null);
 
-  const rows = (customers.data ?? [])
+  const cutoff = daysAgo(DORMANT_DAYS);
+  const isDormant = (c: CustomerRow) => !!c.last_purchase_on && c.last_purchase_on < cutoff;
+  const base = (customers.data ?? [])
     .filter((c) => !search || normalizeText(`${c.name} ${c.phone ?? ''} ${c.instagram ?? ''} ${c.email ?? ''}`).includes(normalizeText(search)))
     .sort((a, b) => (b.total_spent ?? 0) - (a.total_spent ?? 0) || (a.name ?? '').localeCompare(b.name ?? ''));
+  const matches: Record<Quick, (c: CustomerRow) => boolean> = {
+    all: () => true,
+    open: (c) => (c.open_orders ?? 0) > 0,
+    dormant: isDormant,
+  };
+  const count = (q: Quick) => base.filter(matches[q]).length;
+  const rows = base.filter(matches[quick]);
 
   return (
     <>
       <PageHeader
         title="Clientes"
-        description="Quién te compra, cuánto y cuándo fue la última vez."
+        description="Quién te compra, cuánto y cuándo fue la última vez. Tocá un cliente para ver su historial."
         actions={
           <Button onClick={() => setEditing('new')}>
             <Plus className="size-4" />
@@ -34,15 +51,25 @@ export function CustomersPage() {
           </Button>
         }
       />
-      <div className="relative mb-4 w-full sm:w-72">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-        <Input placeholder="Buscar por nombre o contacto" className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
+      <div className="mb-3">
+        <SearchInput placeholder="Buscar por nombre o contacto" value={search} onChange={setSearch} />
+      </div>
+      <div className="mb-4 flex flex-wrap gap-2">
+        <FilterChip active={quick === 'all'} onClick={() => setQuick('all')} count={base.length}>
+          Todos
+        </FilterChip>
+        <FilterChip active={quick === 'open'} onClick={() => setQuick('open')} count={count('open')} tone="warning">
+          Con pedidos abiertos
+        </FilterChip>
+        <FilterChip active={quick === 'dormant'} onClick={() => setQuick('dormant')} count={count('dormant')}>
+          Sin comprar hace 3 meses
+        </FilterChip>
       </div>
       <ErrorMessage error={customers.error} />
       <Card className="overflow-hidden">
         {rows.length === 0 ? (
-          <EmptyState icon={<Users className="size-6" />} title={customers.data?.length ? 'Sin resultados' : 'Todavía no hay clientes'}>
-            Se crean al cargar una venta o un pedido, o desde acá.
+          <EmptyState icon={<Users className="size-6" />} title={customers.data?.length ? 'Ningún cliente coincide' : 'Todavía no hay clientes'}>
+            {customers.data?.length ? 'Probá con otra búsqueda o sacá el filtro.' : 'Se crean al cargar una venta o un pedido, o desde acá.'}
           </EmptyState>
         ) : (
           <TableShell
@@ -59,37 +86,25 @@ export function CustomersPage() {
             }
           >
             {rows.map((c) => (
-              <tr key={c.customer_id} className="cursor-pointer hover:bg-canvas/60" onClick={() => setViewing(c)}>
-                <Td className="font-medium">{c.name}</Td>
-                <Td className="text-muted">
-                  <span className="flex flex-wrap gap-x-3 text-xs">
-                    {c.phone && (
-                      <span className="inline-flex items-center gap-1">
-                        <Phone className="size-3" />
-                        {c.phone}
-                      </span>
-                    )}
-                    {c.instagram && (
-                      <span className="inline-flex items-center gap-1">
-                        <AtSign className="size-3" />
-                        {c.instagram}
-                      </span>
-                    )}
-                    {c.email && (
-                      <span className="inline-flex items-center gap-1">
-                        <Mail className="size-3" />
-                        {c.email}
-                      </span>
-                    )}
-                    {!c.phone && !c.instagram && !c.email && '—'}
-                  </span>
+              <tr key={c.customer_id} className="cursor-pointer hover:bg-raised" onClick={() => setViewing(c)}>
+                <Td className="font-semibold">{c.name}</Td>
+                <Td>
+                  <ContactLinks customer={c} />
                 </Td>
                 <Td align="right">{c.purchases}</Td>
                 <Td align="right" className="font-semibold">
                   {formatMoney(c.total_spent, business)}
                 </Td>
-                <Td className="text-muted">{formatDay(c.last_purchase_on, business.locale)}</Td>
-                <Td align="right">{c.open_orders || '—'}</Td>
+                <Td className={isDormant(c) ? 'font-medium text-warning' : 'text-muted'}>
+                  <span title={formatDay(c.last_purchase_on, business.locale)}>{c.last_purchase_on ? sinceLabel(c.last_purchase_on) : '—'}</span>
+                </Td>
+                <Td align="right">
+                  {c.open_orders ? (
+                    <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning">{c.open_orders}</span>
+                  ) : (
+                    <span className="text-muted">—</span>
+                  )}
+                </Td>
                 <Td align="right">
                   <Button
                     variant="ghost"
@@ -112,6 +127,35 @@ export function CustomersPage() {
       {editing && <CustomerForm customer={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
       {viewing && <CustomerDetail customer={viewing} onClose={() => setViewing(null)} />}
     </>
+  );
+}
+
+/** Teléfono, Instagram y email como enlaces para escribirle al cliente. */
+function ContactLinks({ customer: c }: { customer: CustomerRow }) {
+  const digits = c.phone?.replace(/\D/g, '') ?? '';
+  const handle = c.instagram?.replace(/^@/, '').trim() ?? '';
+  const links: { href: string; icon: ReactNode; text: string; title: string }[] = [];
+  if (c.phone) links.push({ href: `https://wa.me/${digits}`, icon: <MessageCircle className="size-3.5" />, text: c.phone, title: 'Escribir por WhatsApp' });
+  if (handle) links.push({ href: `https://instagram.com/${encodeURIComponent(handle)}`, icon: <AtSign className="size-3.5" />, text: handle, title: 'Abrir Instagram' });
+  if (c.email) links.push({ href: `mailto:${c.email}`, icon: <Mail className="size-3.5" />, text: c.email, title: 'Mandar un email' });
+  if (links.length === 0) return <span className="text-muted">—</span>;
+  return (
+    <span className="flex flex-wrap gap-1.5">
+      {links.map((l) => (
+        <a
+          key={l.href}
+          href={l.href}
+          target="_blank"
+          rel="noreferrer"
+          title={l.title}
+          onClick={(e) => e.stopPropagation()}
+          className="inline-flex items-center gap-1 rounded-full bg-raised px-2 py-0.5 text-xs font-medium text-ink ring-1 ring-line hover:bg-brand-50 hover:text-brand-700 hover:ring-brand-200"
+        >
+          {l.icon}
+          {l.text}
+        </a>
+      ))}
+    </span>
   );
 }
 
@@ -145,7 +189,7 @@ function CustomerForm({ customer, onClose }: { customer: CustomerRow | null; onC
           {customer && canDelete && (
             <Button
               variant="ghost"
-              className="mr-auto text-red-600 hover:bg-red-50 hover:text-red-700"
+              className="mr-auto text-danger hover:bg-danger-soft hover:text-danger"
               onClick={() => window.confirm(`¿Borrar a ${customer.name}?`) && remove.mutate(undefined)}
             >
               Borrar
@@ -203,49 +247,53 @@ function CustomerDetail({ customer, onClose }: { customer: CustomerRow; onClose:
     },
   });
 
+  const figures = [
+    { label: 'Compras', value: String(customer.purchases ?? 0) },
+    { label: 'Total', value: formatMoney(customer.total_spent, business) },
+    { label: 'Ticket promedio', value: customer.purchases ? formatMoney((customer.total_spent ?? 0) / customer.purchases, business) : '—' },
+  ];
+
   return (
     <Modal open size="lg" title={customer.name ?? 'Cliente'} onClose={onClose}>
-      <div className="mb-5 grid grid-cols-3 gap-3">
-        <div className="rounded-lg bg-canvas px-3 py-2">
-          <p className="text-xs text-muted">Compras</p>
-          <p className="text-lg font-semibold">{customer.purchases}</p>
-        </div>
-        <div className="rounded-lg bg-canvas px-3 py-2">
-          <p className="text-xs text-muted">Total</p>
-          <p className="text-lg font-semibold">{formatMoney(customer.total_spent, business)}</p>
-        </div>
-        <div className="rounded-lg bg-canvas px-3 py-2">
-          <p className="text-xs text-muted">Ticket promedio</p>
-          <p className="text-lg font-semibold">
-            {customer.purchases ? formatMoney((customer.total_spent ?? 0) / customer.purchases, business) : '—'}
-          </p>
-        </div>
+      <div className="mb-4">
+        <ContactLinks customer={customer} />
       </div>
-      {customer.notes && <p className="mb-4 text-sm text-muted">{customer.notes}</p>}
+      <div className="mb-5 grid grid-cols-3 divide-x divide-line rounded-xl bg-raised ring-1 ring-line">
+        {figures.map((f) => (
+          <div key={f.label} className="min-w-0 px-4 py-3">
+            <p className="text-xs text-muted">{f.label}</p>
+            <p className="truncate font-display text-xl font-bold tabular-nums">{f.value}</p>
+          </div>
+        ))}
+      </div>
+      {customer.notes && <p className="mb-4 rounded-xl border border-dashed border-line px-3 py-2 text-sm text-muted">{customer.notes}</p>}
 
-      <h3 className="mb-2 text-sm font-semibold">Ventas</h3>
-      <ul className="mb-5 divide-y divide-line rounded-lg ring-1 ring-line">
-        {history.data?.sales.length === 0 && <li className="px-3 py-2 text-sm text-muted">Sin ventas.</li>}
-        {history.data?.sales.map((s) => (
-          <li key={s.id} className="flex justify-between gap-3 px-3 py-2 text-sm">
-            <span className={s.status === 'voided' ? 'text-muted line-through' : undefined}>
-              #{s.number} · {formatDay(s.sold_on, business.locale)}
-              <span className="block text-xs text-muted">{s.sale_items.map((i) => `${i.quantity}× ${i.description}`).join(', ')}</span>
+      <h3 className="mb-2 text-sm font-semibold">Pedidos</h3>
+      <ul className="mb-5 divide-y divide-line rounded-xl ring-1 ring-line">
+        {history.data?.orders.length === 0 && <li className="px-3 py-2.5 text-sm text-muted">Sin pedidos.</li>}
+        {history.data?.orders.map((o) => (
+          <li key={o.id} className="flex items-center justify-between px-3 py-2.5 text-sm">
+            <span>
+              <span className="font-semibold">#{o.number}</span> <span className="text-muted">{formatDay(o.ordered_on, business.locale)}</span>
             </span>
-            <span className="font-medium tabular-nums">{formatMoney(s.total, business)}</span>
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+              <span className={clsx('size-2 rounded-full', COLUMN_DOT[o.status])} aria-hidden />
+              {ORDER_STATUS[o.status].label}
+            </span>
           </li>
         ))}
       </ul>
 
-      <h3 className="mb-2 text-sm font-semibold">Pedidos</h3>
-      <ul className="divide-y divide-line rounded-lg ring-1 ring-line">
-        {history.data?.orders.length === 0 && <li className="px-3 py-2 text-sm text-muted">Sin pedidos.</li>}
-        {history.data?.orders.map((o) => (
-          <li key={o.id} className="flex justify-between px-3 py-2 text-sm">
-            <span>
-              #{o.number} · {formatDay(o.ordered_on, business.locale)}
+      <h3 className="mb-2 text-sm font-semibold">Ventas</h3>
+      <ul className="divide-y divide-line rounded-xl ring-1 ring-line">
+        {history.data?.sales.length === 0 && <li className="px-3 py-2.5 text-sm text-muted">Sin ventas.</li>}
+        {history.data?.sales.map((s) => (
+          <li key={s.id} className="flex justify-between gap-3 px-3 py-2.5 text-sm">
+            <span className={s.status === 'voided' ? 'text-muted line-through' : undefined}>
+              <span className="font-semibold">#{s.number}</span> <span className="text-muted">{formatDay(s.sold_on, business.locale)}</span>
+              <span className="block text-xs text-muted">{s.sale_items.map((i) => `${i.quantity}× ${i.description}`).join(', ')}</span>
             </span>
-            <span className="text-muted">{ORDER_STATUS[o.status].label}</span>
+            <span className="font-semibold tabular-nums">{formatMoney(s.total, business)}</span>
           </li>
         ))}
       </ul>

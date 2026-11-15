@@ -277,7 +277,7 @@ export function RecipeForm({
             </p>
           )}
           {inputs.laborHourCost === 0 && (laborMinutes ?? 0) > 0 && (
-            <p className="mt-2 text-xs text-amber-700">El costo de mano de obra por hora está en 0 (Configuración → Parámetros).</p>
+            <p className="mt-2 text-xs text-warning">El costo de mano de obra por hora está en 0 (Configuración → Parámetros).</p>
           )}
         </aside>
       </div>

@@ -123,7 +123,7 @@ function NewSale({ onSaved }: { onSaved: () => void }) {
                       {l.variant ? `${l.variant.sku}${l.variant.colors ? ` · ${l.variant.colors}` : ''}` : 'Línea libre'}
                     </p>
                     {left !== null && l.quantity > left && (
-                      <p className="text-xs font-medium text-amber-600">
+                      <p className="text-xs font-medium text-warning">
                         {left <= 0 ? 'No hay stock disponible' : `Quedan ${left} disponibles`}: el stock va a quedar en negativo.
                       </p>
                     )}

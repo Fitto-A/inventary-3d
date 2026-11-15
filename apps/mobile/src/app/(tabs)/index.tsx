@@ -2,7 +2,7 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { formatMoney, listSalesMonthly } from '@inv3d/core';
-import { Button, Card, Chip, colors, StockBadge, styles } from '../../components/ui';
+import { Button, Card, Chip, StockBadge, useTheme } from '../../components/ui';
 import { useVariantStock } from '../../lib/data';
 import { useBusiness, useSession } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
@@ -13,6 +13,7 @@ const monthStart = () => {
 };
 
 export default function Home() {
+  const { colors, styles } = useTheme();
   const business = useBusiness();
   const { businesses, selectBusiness, signOut, session } = useSession();
   const money = (v: number | null | undefined) => formatMoney(v, business);
@@ -70,7 +71,7 @@ export default function Home() {
               <Text style={{ flex: 1, color: colors.ink }} numberOfLines={1}>
                 {v.product_name} <Text style={styles.muted}>{v.sku}</Text>
               </Text>
-              <Text style={{ fontWeight: '700', color: colors.brandDark }}>{v.to_print} u.</Text>
+              <Text style={{ fontWeight: '700', color: colors.brandText }}>{v.to_print} u.</Text>
             </View>
           ))}
         </Card>
@@ -79,7 +80,7 @@ export default function Home() {
       <Card>
         <Pressable onPress={() => router.push('/stock')} style={[styles.row, { justifyContent: 'space-between', marginBottom: 8 }]}>
           <Text style={styles.label}>Alertas de stock ({alerts.length})</Text>
-          <Text style={{ color: colors.brandDark, fontWeight: '600' }}>Ver stock ›</Text>
+          <Text style={{ color: colors.brandText, fontWeight: '600' }}>Ver stock ›</Text>
         </Pressable>
         {alerts.length === 0 ? (
           <Text style={styles.muted}>Ninguna variante baja o sin stock.</Text>

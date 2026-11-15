@@ -3,11 +3,10 @@ import { Link, useParams } from 'react-router';
 import { ArrowLeft, Pencil, Plus, Star, Trash2 } from 'lucide-react';
 import clsx from 'clsx';
 import { formatMinutes, formatMoney, formatPercent, type Tables } from '@inv3d/core';
-import { Button, Card, EmptyState, ErrorMessage, PageHeader } from '../../components/ui';
+import { Button, Card, CostSplitBar, EmptyState, ErrorMessage, LegendSwatch, MarginPill, PageHeader, costSplit } from '../../components/ui';
 import { friendlyError, useSaveMutation, useTable, useView } from '../../lib/data';
 import { useBusiness } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
-import { marginTone } from '../catalog/CatalogPage';
 import { RecipeForm } from './RecipeForm';
 
 export function RecipesPage() {
@@ -100,19 +99,20 @@ export function RecipesPage() {
                     </Button>
                   </div>
                 </div>
-                <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
-                  <dt className="text-muted">Material ({(c?.grams ?? 0).toFixed(1)} g)</dt>
+                {c && <CostSplitBar split={costSplit(c)} price={product.list_price} className="mt-4" />}
+                <dl className="mt-4 grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm">
+                  <dt className="flex items-center gap-2 text-muted"><LegendSwatch className="bg-series-1" />Material ({(c?.grams ?? 0).toFixed(1)} g)</dt>
                   <dd className="text-right tabular-nums">{money(c?.material_cost)}</dd>
-                  <dt className="text-muted">Máquina</dt>
+                  <dt className="flex items-center gap-2 text-muted"><LegendSwatch className="bg-series-2" />Máquina</dt>
                   <dd className="text-right tabular-nums">{money(c?.machine_cost)}</dd>
-                  <dt className="text-muted">Insumos</dt>
+                  <dt className="flex items-center gap-2 text-muted"><LegendSwatch className="bg-series-3" />Insumos</dt>
                   <dd className="text-right tabular-nums">{money(c?.supplies_cost)}</dd>
-                  <dt className="text-muted">Mano de obra + extra</dt>
+                  <dt className="flex items-center gap-2 text-muted"><LegendSwatch className="bg-series-4" />Mano de obra + extra</dt>
                   <dd className="text-right tabular-nums">{money((c?.labor_cost ?? 0) + (c?.extra_cost ?? 0))}</dd>
                   <dt className="border-t border-line pt-1 font-semibold">Total</dt>
                   <dd className="border-t border-line pt-1 text-right font-semibold tabular-nums">{money(c?.total_cost)}</dd>
                 </dl>
-                <p className={clsx('mt-2 text-sm font-medium', marginTone(margin))}>Margen {formatPercent(margin)}</p>
+                <p className="mt-3 flex items-center justify-between text-sm"><span className="text-muted">Margen con el precio actual</span><MarginPill margin={margin} format={formatPercent} /></p>
                 {r.notes && <p className="mt-2 text-xs text-muted">{r.notes}</p>}
               </Card>
             );

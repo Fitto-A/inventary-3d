@@ -2,20 +2,41 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Store } from 'lucide-react';
 import { createBusiness } from '@inv3d/core';
-import { Button, Card, ErrorMessage, Input } from '../components/ui';
+import { Button, Card, ErrorMessage, Input, ThemeToggle } from '../components/ui';
 import { useSession } from '../lib/session';
 import { supabase } from '../lib/supabase';
 
+/**
+ * Pantallas de ingreso: a la izquierda (arriba en el celular) el nombre de la app
+ * "se imprime" capa por capa; a la derecha, el formulario.
+ */
 function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-full items-center justify-center px-4 py-12">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <img src="/favicon.svg" alt="" className="mx-auto size-12" />
-          <h1 className="mt-4 text-2xl font-semibold tracking-tight">{title}</h1>
-          <p className="mt-1 text-sm text-muted">{subtitle}</p>
+    <div className="relative grid min-h-full lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <ThemeToggle className="absolute top-4 right-4 z-10 rounded-lg p-2 text-muted hover:bg-surface hover:text-ink" />
+
+      <div className="relative flex flex-col border-b border-brand-200 lg:border-r lg:border-b-0">
+        <section aria-label="Capas 3D" className="print-up layer-lines flex flex-1 flex-col justify-end bg-brand-50 px-6 pt-14 pb-6 sm:px-10 lg:px-14 lg:pb-12">
+          <img src="/favicon.svg" alt="" className="mb-6 size-10 lg:size-12" />
+          <p className="layer-text font-display text-[clamp(4rem,26vw,6.5rem)] leading-[0.82] font-extrabold tracking-[-0.04em] sm:text-[8rem] lg:text-[clamp(8rem,13vw,12rem)]">
+            Capas
+            <br />
+            3D
+          </p>
+          <p className="mt-5 max-w-sm text-sm text-muted sm:text-base">Stock, producción, pedidos, ventas y costos de tu emprendimiento de impresión 3D.</p>
+        </section>
+        {/* Cabezal: queda fuera del recorte para verse mientras sube. */}
+        <div className="print-head pointer-events-none absolute inset-x-0 h-0.5 bg-brand-500 shadow-[0_0_12px_2px] shadow-brand-500/60" aria-hidden />
+      </div>
+
+      <div className="flex items-center justify-center px-4 py-10 sm:py-14">
+        <div className="w-full max-w-sm">
+          <div className="mb-6">
+            <h1 className="font-display text-3xl leading-tight font-bold">{title}</h1>
+            <p className="mt-1 text-sm text-muted">{subtitle}</p>
+          </div>
+          <Card className="p-6">{children}</Card>
         </div>
-        <Card className="p-6">{children}</Card>
       </div>
     </div>
   );
@@ -47,7 +68,10 @@ export function LoginPage() {
   };
 
   return (
-    <AuthShell title="Inventario 3D" subtitle="Stock, producción, ventas y costos de tu emprendimiento">
+    <AuthShell
+      title={mode === 'signin' ? 'Ingresá a tu cuenta' : 'Creá tu cuenta'}
+      subtitle={mode === 'signin' ? 'Con el email y la contraseña con que te registraste.' : 'Con tu email y una contraseña de al menos 8 caracteres.'}
+    >
       <form onSubmit={submit} className="space-y-4">
         <Input label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <Input
@@ -60,7 +84,7 @@ export function LoginPage() {
           onChange={(e) => setPassword(e.target.value)}
         />
         <ErrorMessage error={auth.error} />
-        {notice && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{notice}</p>}
+        {notice && <p className="rounded-lg bg-success-soft px-3 py-2 text-sm text-success">{notice}</p>}
         <Button type="submit" className="w-full" disabled={auth.isPending}>
           {mode === 'signin' ? 'Ingresar' : 'Crear cuenta'}
         </Button>

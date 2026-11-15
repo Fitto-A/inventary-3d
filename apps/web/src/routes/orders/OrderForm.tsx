@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { createCustomer, formatMoney, saveOrder, type OrderWithItems } from '@inv3d/core';
 import { Field, Modal, NumberInput, Textarea } from '../../components/forms';
-import { CustomerField, NEW_CUSTOMER, VariantPicker } from '../../components/pickers';
+import { CustomerField, NEW_CUSTOMER, VariantOrCombinationPicker } from '../../components/pickers';
 import { Button, ErrorMessage, Input } from '../../components/ui';
 import { today, useSaveMutation, useVariantStock } from '../../lib/data';
 import { useBusiness } from '../../lib/session';
@@ -11,6 +11,8 @@ import { supabase } from '../../lib/supabase';
 interface Line {
   key: string;
   variant_id: string | null;
+  /** Combinación de colores que todavía no existe: se crea al guardar. */
+  combo?: { product_id: string; color_ids: string[] };
   label: string;
   description: string;
   quantity: number;
@@ -19,6 +21,8 @@ interface Line {
 }
 
 let seq = 0;
+
+const isCatalog = (l: Line) => !!(l.variant_id || l.combo);
 
 export function OrderForm({ order, onClose }: { order: OrderWithItems | null; onClose: () => void }) {
   const business = useBusiness();
@@ -52,7 +56,7 @@ export function OrderForm({ order, onClose }: { order: OrderWithItems | null; on
   const save = useSaveMutation(async () => {
     let customerId: string | null = customer.id || null;
     if (customer.id === NEW_CUSTOMER) customerId = customer.newName.trim() ? await createCustomer(supabase, business.id, customer.newName) : null;
-    if (lines.some((l) => !l.variant_id && !l.description.trim())) throw new Error('Las líneas libres necesitan una descripción.');
+    if (lines.some((l) => !isCatalog(l) && !l.description.trim())) throw new Error('Las líneas libres necesitan una descripción.');
     return saveOrder(
       supabase,
       business.id,
@@ -65,7 +69,8 @@ export function OrderForm({ order, onClose }: { order: OrderWithItems | null; on
         notes: notes.trim() || null,
         items: lines.map((l) => ({
           variant_id: l.variant_id,
-          description: l.variant_id ? null : l.description.trim(),
+          ...l.combo,
+          description: isCatalog(l) ? null : l.description.trim(),
           quantity: l.quantity,
           unit_price: l.unit_price,
         })),
@@ -112,13 +117,14 @@ export function OrderForm({ order, onClose }: { order: OrderWithItems | null; on
 
         <div>
           <p className="mb-2 text-sm font-medium">Productos</p>
-          <VariantPicker
+          <VariantOrCombinationPicker
             onPick={(v) =>
               setLines((prev) => [
                 ...prev,
                 {
                   key: `o${++seq}`,
                   variant_id: v.variant_id,
+                  combo: v.variant_id ? undefined : { product_id: v.product_id, color_ids: v.color_ids },
                   label: `${v.product_name}${v.colors ? ` (${v.colors})` : ''}`,
                   description: '',
                   quantity: 1,
@@ -131,8 +137,11 @@ export function OrderForm({ order, onClose }: { order: OrderWithItems | null; on
           <ul className="mt-3 divide-y divide-line">
             {lines.map((l) => (
               <li key={l.key} className="flex flex-wrap items-center gap-2 py-2">
-                {l.variant_id ? (
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{l.label}</span>
+                {isCatalog(l) ? (
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                    {l.label}
+                    {l.combo && <span className="ml-2 text-xs font-medium text-brand-700">nueva</span>}
+                  </span>
                 ) : (
                   <Input
                     className="min-w-40 flex-1"
@@ -149,7 +158,7 @@ export function OrderForm({ order, onClose }: { order: OrderWithItems | null; on
                     aria-label="Precio unitario"
                     allowEmpty
                     min={0}
-                    placeholder={l.variant_id ? `Lista ${l.list_price}` : 'Precio'}
+                    placeholder={isCatalog(l) ? `Lista ${l.list_price}` : 'Precio'}
                     value={l.unit_price}
                     onChange={(v) => patch(l.key, { unit_price: v })}
                   />

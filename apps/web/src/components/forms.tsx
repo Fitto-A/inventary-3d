@@ -1,9 +1,9 @@
 import { useEffect, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import clsx from 'clsx';
-import { X } from 'lucide-react';
+import { CircleCheck, Info, X } from 'lucide-react';
 
 const control =
-  'w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/70 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 disabled:bg-canvas disabled:text-muted';
+  'w-full rounded-[10px] border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/70 focus:border-brand-500 focus:outline-none focus:ring-3 focus:ring-brand-500/20 disabled:bg-raised disabled:text-muted';
 
 export function Field({ label, hint, children, className }: { label: string; hint?: ReactNode; children: ReactNode; className?: string }) {
   return (
@@ -101,18 +101,18 @@ export function Modal({
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="absolute inset-0 bg-ink/40" onClick={onClose} />
+      <div className="absolute inset-0 bg-backdrop" onClick={onClose} />
       <div
         className={clsx(
-          'relative flex max-h-[92vh] w-full flex-col rounded-t-2xl bg-surface shadow-xl sm:rounded-2xl',
+          'relative flex max-h-[92vh] w-full flex-col rounded-t-2xl border border-line bg-surface shadow-2xl sm:rounded-2xl',
           size === 'md' && 'sm:max-w-lg',
           size === 'lg' && 'sm:max-w-2xl',
           size === 'xl' && 'sm:max-w-4xl',
         )}
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <h2 className="font-semibold">{title}</h2>
-          <button aria-label="Cerrar" onClick={onClose} className="rounded-lg p-1 text-muted hover:bg-canvas hover:text-ink">
+          <h2 className="font-display text-lg font-bold">{title}</h2>
+          <button aria-label="Cerrar" onClick={onClose} className="rounded-lg p-1 text-muted hover:bg-raised hover:text-ink">
             <X className="size-5" />
           </button>
         </div>
@@ -125,14 +125,16 @@ export function Modal({
 
 export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; onChange: (v: T) => void; tabs: { value: T; label: ReactNode }[] }) {
   return (
-    <div className="mb-6 flex gap-1 border-b border-line">
+    <div role="tablist" className="mb-6 inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-line bg-surface p-1">
       {tabs.map((t) => (
         <button
           key={t.value}
+          role="tab"
+          aria-selected={value === t.value}
           onClick={() => onChange(t.value)}
           className={clsx(
-            '-mb-px border-b-2 px-4 py-2 text-sm font-medium transition-colors',
-            value === t.value ? 'border-brand-500 text-brand-700' : 'border-transparent text-muted hover:text-ink',
+            'rounded-lg px-4 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors',
+            value === t.value ? 'bg-ink text-surface' : 'text-muted hover:bg-raised hover:text-ink',
           )}
         >
           {t.label}
@@ -146,8 +148,12 @@ export function Notice({ tone = 'success', children }: { tone?: 'success' | 'inf
   return (
     <p
       role="status"
-      className={clsx('rounded-lg px-3 py-2 text-sm', tone === 'success' ? 'bg-emerald-50 text-emerald-800' : 'bg-sky-50 text-sky-800')}
+      className={clsx(
+        'flex items-start gap-2 rounded-[10px] px-3 py-2 text-sm font-medium',
+        tone === 'success' ? 'bg-success-soft text-success' : 'bg-info-soft text-info',
+      )}
     >
+      {tone === 'success' ? <CircleCheck className="mt-0.5 size-4 shrink-0" /> : <Info className="mt-0.5 size-4 shrink-0" />}
       {children}
     </p>
   );
@@ -181,11 +187,43 @@ export function TableShell({ head, children }: { head: ReactNode; children: Reac
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
-        <thead className="bg-canvas text-xs uppercase tracking-wide text-muted">
+        <thead className="bg-raised text-xs text-muted">
           <tr>{head}</tr>
         </thead>
         <tbody className="divide-y divide-line">{children}</tbody>
       </table>
+    </div>
+  );
+}
+
+/** Botones de opción única siempre visibles (período, vista…). */
+export function Segmented<T extends string>({
+  value,
+  onChange,
+  options,
+  label,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  options: { value: T; label: ReactNode }[];
+  label: string;
+}) {
+  return (
+    <div role="group" aria-label={label} className="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-line bg-surface p-1 [scrollbar-width:none]">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          aria-pressed={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={clsx(
+            'rounded-lg px-3 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors',
+            value === o.value ? 'bg-ink text-surface' : 'text-muted hover:bg-raised hover:text-ink',
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
     </div>
   );
 }

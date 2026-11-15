@@ -43,7 +43,12 @@ export async function listVariantStock(sb: Client, businessId: string): Promise<
   const rows = unwrap(
     await sb.from('variant_stock').select('*').eq('business_id', businessId).order('product_name').order('sku'),
   );
-  return toNumbers<VariantStockRow>(rows ?? [], ['list_price']);
+  return toNumbers<VariantStockRow>(rows ?? [], ['list_price']).map((r) => ({ ...r, color_ids: r.color_ids ?? [] }));
+}
+
+/** Devuelve la variante del producto con esos colores (en orden); si no existe, la crea. */
+export async function ensureVariant(sb: Client, businessId: string, productId: string, colorIds: string[]): Promise<string> {
+  return unwrap(await sb.rpc('ensure_variant', { p_business_id: businessId, p_product_id: productId, p_color_ids: colorIds }));
 }
 
 export async function adjustStock(
@@ -176,13 +181,30 @@ export interface OrderInput {
   deposit_amount: number;
   discount_amount: number;
   notes: string | null;
-  items: { variant_id: string | null; description: string | null; quantity: number; unit_price: number | null }[];
+  /**
+   * variant_id de una variante existente; o product_id + color_ids para una combinación que
+   * puede no existir todavía; o ninguno (línea libre con descripción).
+   */
+  items: {
+    variant_id: string | null;
+    product_id?: string;
+    color_ids?: string[];
+    description: string | null;
+    quantity: number;
+    unit_price: number | null;
+  }[];
 }
 
 /** Crea o actualiza un pedido con sus ítems (los ítems se reemplazan). */
 export async function saveOrder(sb: Client, businessId: string, input: OrderInput, orderId?: string): Promise<string> {
   if (input.items.length === 0) throw new Error('Agregá al menos un producto al pedido');
-  const { items, ...fields } = input;
+  const { items: rawItems, ...fields } = input;
+  // Las combinaciones nuevas se crean antes de tocar el pedido.
+  const items = [];
+  for (const { product_id, color_ids, ...item } of rawItems) {
+    const variant_id = item.variant_id ?? (product_id ? await ensureVariant(sb, businessId, product_id, color_ids ?? []) : null);
+    items.push({ ...item, variant_id });
+  }
   let id: string;
   if (orderId) {
     id = orderId;

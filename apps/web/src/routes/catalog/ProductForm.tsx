@@ -30,6 +30,8 @@ export function ProductForm({
   const [description, setDescription] = useState(product?.description ?? '');
   const [notes, setNotes] = useState(product?.notes ?? '');
   const [active, setActive] = useState(product?.active ?? true);
+  const [colorSlots, setColorSlots] = useState(product?.color_slots ?? 0);
+  const [slotLabels, setSlotLabels] = useState<string[]>(product?.color_slot_labels ?? []);
   const [withVariant, setWithVariant] = useState(true);
   const [selectedTags, setSelectedTags] = useState<string[] | null>(null);
 
@@ -37,7 +39,16 @@ export function ProductForm({
   const groups = [...new Set((tags.data ?? []).map((t) => t.tag_group))];
 
   const save = useSaveMutation(async () => {
-    const parsed = productSchema.safeParse({ code, name, category_id: categoryId || null, list_price: price, description, notes });
+    const parsed = productSchema.safeParse({
+      code,
+      name,
+      category_id: categoryId || null,
+      list_price: price,
+      description,
+      notes,
+      color_slots: colorSlots,
+      color_slot_labels: Array.from({ length: colorSlots }, (_, i) => slotLabels[i] ?? ''),
+    });
     if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Datos inválidos');
     const values = {
       ...parsed.data,
@@ -56,7 +67,7 @@ export function ProductForm({
       const { data, error } = await supabase.from('products').insert({ ...values, business_id: business.id }).select('id').single();
       if (error) throw new Error(friendlyError(error.message));
       id = data.id;
-      if (withVariant) {
+      if (withVariant && values.color_slots === 0) {
         const { error: vErr } = await supabase.from('variants').insert({
           business_id: business.id,
           product_id: id,
@@ -116,6 +127,32 @@ export function ProductForm({
           </Field>
         </div>
 
+        <div className="grid grid-cols-3 gap-3">
+          <Field label="Colores por unidad" hint="0 = sin colores">
+            <NumberInput min={0} max={8} step={1} value={colorSlots} onChange={(v) => setColorSlots(Math.min(8, Math.max(0, Math.round(v ?? 0))))} />
+          </Field>
+          {colorSlots > 0 && (
+            <Field label="Nombre de cada parte" hint="Opcional. Ej.: Cuerpo, Rueda" className="col-span-2">
+              <div className="grid grid-cols-2 gap-2">
+                {Array.from({ length: colorSlots }, (_, i) => (
+                  <Input
+                    key={i}
+                    aria-label={`Nombre del color ${i + 1}`}
+                    placeholder={`Color ${i + 1}`}
+                    value={slotLabels[i] ?? ''}
+                    onChange={(e) =>
+                      setSlotLabels((prev) => Array.from({ length: Math.max(prev.length, i + 1) }, (_, j) => (j === i ? e.target.value : (prev[j] ?? ''))))
+                    }
+                  />
+                ))}
+              </div>
+            </Field>
+          )}
+        </div>
+        <p className="-mt-2 text-xs text-muted">
+          Con colores, cada combinación se crea sola la primera vez que la producís o la encargás.
+        </p>
+
         {groups.map((group) => (
           <Field key={group} label={group}>
             <div className="flex flex-wrap gap-2">
@@ -130,7 +167,7 @@ export function ProductForm({
                       onClick={() => setSelectedTags(on ? currentTags.filter((x) => x !== t.id) : [...currentTags, t.id])}
                       className={
                         on
-                          ? 'rounded-full bg-brand-500 px-3 py-1 text-sm font-medium text-white'
+                          ? 'rounded-full bg-brand-500 px-3 py-1 text-sm font-medium text-on-brand'
                           : 'rounded-full bg-canvas px-3 py-1 text-sm text-muted ring-1 ring-line hover:text-ink'
                       }
                     >
@@ -151,7 +188,7 @@ export function ProductForm({
         {product ? (
           <Checkbox label="Activo (aparece para vender y producir)" checked={active} onChange={setActive} />
         ) : (
-          <Checkbox label="Crear también una variante sin color (SKU = código)" checked={withVariant} onChange={setWithVariant} />
+          colorSlots === 0 && <Checkbox label="Crear también una variante sin color (SKU = código)" checked={withVariant} onChange={setWithVariant} />
         )}
         <ErrorMessage error={save.error} />
       </div>

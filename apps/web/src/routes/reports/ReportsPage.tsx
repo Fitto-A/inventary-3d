@@ -1,15 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
-import clsx from 'clsx';
 import { formatMoney, formatNumber, formatPercent, type Database } from '@inv3d/core';
-import { Select, TableShell, Td, Th } from '../../components/forms';
-import { Button, Card, ErrorMessage, Input, PageHeader, Stat } from '../../components/ui';
+import { Segmented, Select, TableShell, Td, Th } from '../../components/forms';
+import { Button, Card, CardHeader, EmptyState, ErrorMessage, Figure, Figures, Input, MarginPill, PageHeader } from '../../components/ui';
 import { downloadCsv } from '../../lib/csv';
 import { useTable, useVariantStock, useView } from '../../lib/data';
 import { useBusiness } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
-import { marginTone } from '../catalog/CatalogPage';
 import { MonthlyBars } from './MonthlyBars';
 
 type SaleLine = Database['public']['Views']['sale_lines']['Row'];
@@ -231,54 +229,57 @@ export function ReportsPage() {
         }
       />
 
-      <div className="mb-6 flex flex-wrap items-end gap-3">
-        <Select
-          aria-label="Período"
-          className="w-auto"
+      <div className="mb-6 flex flex-wrap items-center gap-3">
+        <Segmented
+          label="Período"
           value={preset}
-          onChange={(e) => {
-            setPreset(e.target.value);
-            if (e.target.value !== 'custom') setRange(presetRange(e.target.value));
+          onChange={(p) => {
+            setPreset(p);
+            if (p !== 'custom') setRange(presetRange(p));
           }}
-        >
-          <option value="month">Este mes</option>
-          <option value="last_month">Mes anterior</option>
-          <option value="last_3">Últimos 3 meses</option>
-          <option value="last_12">Últimos 12 meses</option>
-          <option value="year">Este año</option>
-          <option value="all">Todo</option>
-          <option value="custom">Personalizado…</option>
-        </Select>
+          options={[
+            { value: 'month', label: 'Este mes' },
+            { value: 'last_month', label: 'Mes anterior' },
+            { value: 'last_3', label: '3 meses' },
+            { value: 'last_12', label: '12 meses' },
+            { value: 'year', label: 'Este año' },
+            { value: 'all', label: 'Todo' },
+            { value: 'custom', label: 'Elegir fechas' },
+          ]}
+        />
         {preset === 'custom' && (
           <>
-            <Input type="date" aria-label="Desde" className="w-auto" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} />
-            <Input type="date" aria-label="Hasta" className="w-auto" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} />
+            <Input type="date" aria-label="Desde" className="w-auto!" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} />
+            <Input type="date" aria-label="Hasta" className="w-auto!" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} />
           </>
         )}
       </div>
       <ErrorMessage error={lines.error} />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Facturado" value={money(totals.revenue)} hint={totals.gross > totals.revenue ? `${money(totals.gross - totals.revenue)} en descuentos` : undefined} />
-        <Stat
+      <Figures>
+        <Figure label="Facturado" value={money(totals.revenue)} hint={totals.gross > totals.revenue ? `${money(totals.gross - totals.revenue)} en descuentos` : undefined} />
+        <Figure
           label="Ganancia neta estimada"
+          valueClassName={netProfit < 0 ? 'text-danger' : undefined}
           value={money(netProfit)}
           hint={totals.revenue ? `Margen ${formatPercent(netProfit / totals.revenue)} · comisiones ${money(totals.fees)}` : undefined}
         />
-        <Stat label="Ventas" value={formatNumber(totals.sales.size)} hint={totals.sales.size ? `Ticket promedio ${money(totals.revenue / totals.sales.size)}` : undefined} />
-        <Stat label="Unidades vendidas" value={formatNumber(totals.units)} />
-      </div>
+        <Figure label="Ventas" value={formatNumber(totals.sales.size)} hint={totals.sales.size ? `Ticket promedio ${money(totals.revenue / totals.sales.size)}` : undefined} />
+        <Figure label="Unidades vendidas" value={formatNumber(totals.units)} />
+      </Figures>
 
-      <Card className="mt-6 p-5">
-        <h2 className="mb-4 font-semibold">Facturado por mes</h2>
-        {monthly.length > 0 ? <MonthlyBars data={monthly} locale={business.locale} format={(v) => money(v)} /> : <p className="text-sm text-muted">Sin ventas en el período.</p>}
+      <Card className="mt-6 overflow-hidden">
+        <CardHeader title="Facturado por mes" hint="Pasá el mouse por una columna para ver el detalle" />
+        <div className="p-5">
+          {monthly.length > 0 ? <MonthlyBars data={monthly} locale={business.locale} format={(v) => money(v)} /> : <p className="text-sm text-muted">Sin ventas en el período.</p>}
+        </div>
       </Card>
 
       <Card className="mt-6 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
           <div className="flex items-center gap-2">
             <h2 className="font-semibold">Ventas por</h2>
-            <Select aria-label="Agrupar por" className="w-auto py-1.5" value={dimension} onChange={(e) => setDimension(e.target.value as Dimension)}>
+            <Select aria-label="Agrupar por" className="w-auto! py-1.5" value={dimension} onChange={(e) => setDimension(e.target.value as Dimension)}>
               {DIMENSIONS.map((d) => (
                 <option key={d.value} value={d.value}>
                   {d.label}
@@ -292,7 +293,7 @@ export function ReportsPage() {
           </Button>
         </div>
         {groups.length === 0 ? (
-          <p className="px-5 py-6 text-sm text-muted">Sin ventas en el período.</p>
+          <EmptyState title="Sin ventas en el período">Elegí un período más largo arriba.</EmptyState>
         ) : (
           <TableShell
             head={
@@ -322,8 +323,8 @@ export function ReportsPage() {
                   </Td>
                   <Td align="right">
                     <span className="inline-flex items-center justify-end gap-2">
-                      <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-canvas sm:inline-block">
-                        <span className="block h-full rounded-full bg-brand-600" style={{ width: `${share * 100}%` }} />
+                      <span className="hidden h-2 w-20 overflow-hidden rounded-full bg-raised sm:inline-block">
+                        <span className="block h-full rounded-full bg-brand-500" style={{ width: `${share * 100}%` }} />
                       </span>
                       {formatPercent(share)}
                     </span>
@@ -335,8 +336,8 @@ export function ReportsPage() {
                     {g.fees ? money(g.fees) : '—'}
                   </Td>
                   <Td align="right">{money(profit)}</Td>
-                  <Td align="right" className={clsx('font-medium', marginTone(g.revenue ? profit / g.revenue : null))}>
-                    {formatPercent(g.revenue ? profit / g.revenue : null)}
+                  <Td align="right">
+                    <MarginPill margin={g.revenue ? profit / g.revenue : null} format={formatPercent} />
                   </Td>
                 </tr>
               );
@@ -345,18 +346,18 @@ export function ReportsPage() {
         )}
       </Card>
 
-      <h2 className="mb-3 mt-8 text-lg font-semibold">Stock</h2>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Stat label="Unidades en stock" value={formatNumber(stockRows.reduce((s, v) => s + v.on_hand, 0))} hint={`${stockRows.length} variantes con stock`} />
-        <Stat label="Valor a costo" value={money(valueAtCost)} hint="Lo invertido en lo que hay" />
-        <Stat label="Valor a precio de lista" value={money(valueAtList)} hint="Si se vendiera todo" />
-      </div>
+      <h2 className="mt-10 mb-3 font-display text-2xl font-bold">Stock</h2>
+      <Figures cols={3}>
+        <Figure label="Unidades en stock" value={formatNumber(stockRows.reduce((s, v) => s + v.on_hand, 0))} hint={`${stockRows.length} variantes con stock`} />
+        <Figure label="Valor a costo" value={money(valueAtCost)} hint="Lo invertido en lo que hay" />
+        <Figure label="Valor a precio de lista" value={money(valueAtList)} hint="Si se vendiera todo" />
+      </Figures>
 
       <Card className="mt-4 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
           <div className="flex items-center gap-2">
             <h2 className="font-semibold">Con stock y sin ventas hace más de</h2>
-            <Select aria-label="Días" className="w-auto py-1.5" value={staleDays} onChange={(e) => setStaleDays(Number(e.target.value))}>
+            <Select aria-label="Días" className="w-auto! py-1.5" value={staleDays} onChange={(e) => setStaleDays(Number(e.target.value))}>
               {[30, 60, 90, 180].map((d) => (
                 <option key={d} value={d}>
                   {d} días
@@ -381,7 +382,7 @@ export function ReportsPage() {
           </Button>
         </div>
         {stale.length === 0 ? (
-          <p className="px-5 py-6 text-sm text-muted">Todo lo que tiene stock se vendió en ese período.</p>
+          <EmptyState title="Todo se está moviendo">Todo lo que tiene stock se vendió en ese período.</EmptyState>
         ) : (
           <TableShell
             head={
@@ -400,7 +401,7 @@ export function ReportsPage() {
                   <p className="font-medium">{v.product_name}</p>
                   <p className="text-xs text-muted">{v.colors ?? 'Sin color'}</p>
                 </Td>
-                <Td className="font-mono text-xs">{v.sku}</Td>
+                <Td className="text-xs tracking-wide">{v.sku}</Td>
                 <Td align="right">{v.on_hand}</Td>
                 <Td className="text-muted">{v.last_sale_on ? new Date(`${v.last_sale_on}T00:00:00`).toLocaleDateString(business.locale) : 'Nunca'}</Td>
                 <Td align="right">{money(v.on_hand * (unitCost.get(v.product_id) ?? 0))}</Td>

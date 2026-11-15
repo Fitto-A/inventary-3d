@@ -11,6 +11,12 @@
       "port": 5173
     },
     {
+      "name": "web-5174",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "-w", "@inv3d/web", "--", "--port", "5174", "--strictPort"],
+      "port": 5174
+    },
+    {
       "name": "mobile-web",
       "runtimeExecutable": "npm",
       "runtimeArgs": [

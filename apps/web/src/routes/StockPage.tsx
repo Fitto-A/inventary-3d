@@ -52,7 +52,7 @@ export function StockPage() {
               onClick={() => setFilter(f)}
               className={clsx(
                 'rounded-full px-3 py-1 text-sm font-medium transition-colors',
-                filter === f ? 'bg-ink text-white' : 'bg-surface text-muted ring-1 ring-line hover:text-ink',
+                filter === f ? 'bg-ink text-surface' : 'bg-surface text-muted ring-1 ring-line hover:text-ink',
               )}
             >
               {f === 'all' ? 'Todos' : STOCK_STATUS_LABELS[f]}
@@ -78,7 +78,7 @@ export function StockPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-canvas text-left text-xs uppercase tracking-wide text-muted">
+              <thead className="bg-raised text-left text-xs text-muted">
                 <tr>
                   <th className="px-5 py-3 font-medium">Producto</th>
                   <th className="px-3 py-3 font-medium">SKU</th>
@@ -94,12 +94,12 @@ export function StockPage() {
               </thead>
               <tbody className="divide-y divide-line">
                 {rows.map((v) => (
-                  <tr key={v.variant_id} className="hover:bg-canvas/60">
+                  <tr key={v.variant_id} className="hover:bg-raised">
                     <td className="px-5 py-3">
                       <p className="font-medium">{v.product_name}</p>
                       <p className="text-xs text-muted">{v.colors ?? 'Sin color'}</p>
                     </td>
-                    <td className="px-3 py-3 font-mono text-xs">{v.sku}</td>
+                    <td className="px-3 py-3 text-xs tracking-wide">{v.sku}</td>
                     <td className="px-3 py-3 text-right font-semibold tabular-nums">{v.on_hand}</td>
                     <td className="px-3 py-3 text-right tabular-nums text-muted">{v.reserved || '—'}</td>
                     <td className="px-3 py-3 text-right tabular-nums text-muted">{v.low_stock_threshold || 'A pedido'}</td>

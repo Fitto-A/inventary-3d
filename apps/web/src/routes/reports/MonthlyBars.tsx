@@ -67,10 +67,10 @@ export function MonthlyBars({
                     style={{ height: `${Math.max(pct, d.value > 0 ? 1 : 0)}%` }}
                   />
                   {hover === i && (
-                    <div className="absolute bottom-full z-10 mb-1 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs text-white shadow-lg">
+                    <div className="absolute bottom-full z-10 mb-1 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs text-surface shadow-lg">
                       <p className="font-medium">{label(d.month)}</p>
                       <p className="tabular-nums">{format(d.value)}</p>
-                      {d.detail && <p className="text-white/70">{d.detail}</p>}
+                      {d.detail && <p className="text-surface/70">{d.detail}</p>}
                     </div>
                   )}
                 </div>

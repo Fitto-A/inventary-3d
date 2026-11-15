@@ -1,5 +1,5 @@
 {
-  "name": "inventario3d",
+  "name": "capas3d",
   "private": true,
   "description": "Gestión de stock, producción, ventas y costos para emprendimientos de impresión 3D",
   "workspaces": [

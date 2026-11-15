@@ -319,4 +319,90 @@ describe('base de datos', () => {
     });
     expect(rows.rows.map((r) => Number(r.price))).toEqual([6000, 6500]);
   });
+
+  describe('variantes bajo demanda', () => {
+    let fidget: string;
+    const color = (code: string) =>
+      asUser(db, owner, async (tx) => (await one<{ id: string }>(tx, 'select id from colors where business_id = $1 and code = $2', [businessId, code])).id);
+    const produce = (items: object[]) =>
+      asUser(db, owner, (tx) => tx.query('select register_production($1, $2)', [businessId, JSON.stringify(items)]));
+    const variantsOf = (productId: string) =>
+      asUser(db, owner, async (tx) =>
+        (
+          await tx.query<{ id: string; sku: string; low_stock_threshold: number; active: boolean }>(
+            'select id, sku, low_stock_threshold, active from variants where product_id = $1 order by created_at, sku',
+            [productId],
+          )
+        ).rows,
+      );
+
+    beforeAll(async () => {
+      fidget = await asUser(db, owner, async (tx) =>
+        (
+          await one<{ id: string }>(
+            tx,
+            `insert into products (business_id, code, name, color_slots, color_slot_labels)
+             values ($1, 'FIDG', 'Fidget con rueda', 2, '{Cuerpo,Rueda}') returning id`,
+            [businessId],
+          )
+        ).id,
+      );
+    });
+
+    it('una variante cargada a mano ajusta la cantidad de colores del producto', async () => {
+      const row = await asUser(db, owner, (tx) => one<{ color_slots: number }>(tx, 'select color_slots from products where id = $1', [c.product]));
+      expect(row.color_slots).toBe(1);
+    });
+
+    it('producir una combinación nueva crea la variante con su SKU, sin aviso de stock', async () => {
+      const [bla, ama] = await Promise.all([color('BLA'), color('AMA')]);
+      await produce([{ product_id: fidget, color_ids: [bla, ama], quantity: 2 }]);
+
+      const variants = await variantsOf(fidget);
+      expect(variants).toMatchObject([{ sku: 'FIDG-BLA-AMA', low_stock_threshold: 0, active: true }]);
+      const stock = await asUser(db, owner, (tx) =>
+        one<{ on_hand: number; colors: string; color_ids: string[]; status: string }>(
+          tx,
+          'select on_hand, colors, color_ids, status from variant_stock where variant_id = $1',
+          [variants[0]!.id],
+        ),
+      );
+      expect(stock).toEqual({ on_hand: 2, colors: 'Blanco, Amarillo', color_ids: [bla, ama], status: 'ok' });
+
+      // La misma combinación otra vez suma a la misma variante; con los colores invertidos es otra.
+      await produce([
+        { product_id: fidget, color_ids: [bla, ama], quantity: 3 },
+        { product_id: fidget, color_ids: [ama, bla], quantity: 1 },
+      ]);
+      expect((await variantsOf(fidget)).map((v) => v.sku)).toEqual(['FIDG-BLA-AMA', 'FIDG-AMA-BLA']);
+      expect(await stockOf(variants[0]!.id)).toMatchObject({ on_hand: 5 });
+    });
+
+    it('ensure_variant reactiva una variante desactivada y evita SKU repetidos', async () => {
+      const [bla, ama, neg, roj] = await Promise.all([color('BLA'), color('AMA'), color('NEG'), color('ROJ')]);
+      const existing = (await variantsOf(fidget))[0]!;
+      await asUser(db, owner, (tx) => tx.query('update variants set active = false where id = $1', [existing.id]));
+      const again = await asUser(db, owner, async (tx) =>
+        (await one<{ id: string }>(tx, 'select ensure_variant($1, $2, $3) as id', [businessId, fidget, [bla, ama]])).id,
+      );
+      expect(again).toBe(existing.id);
+      expect((await variantsOf(fidget))[0]).toMatchObject({ active: true });
+
+      // Un SKU ya usado por otra variante (cargada a mano sin colores) no se pisa.
+      await asUser(db, owner, (tx) =>
+        tx.query(`insert into variants (business_id, product_id, sku) values ($1, $2, 'FIDG-NEG-ROJ')`, [businessId, fidget]),
+      );
+      await produce([{ product_id: fidget, color_ids: [neg, roj], quantity: 1 }]);
+      expect((await variantsOf(fidget)).map((v) => v.sku)).toContain('FIDG-NEG-ROJ-2');
+    });
+
+    it('rechaza combinaciones incompletas y negocios ajenos', async () => {
+      const bla = await color('BLA');
+      await expect(produce([{ product_id: fidget, color_ids: [bla], quantity: 1 }])).rejects.toThrow(/lleva 2 color/);
+      await expect(produce([{ quantity: 1 }])).rejects.toThrow(/variante o un producto/);
+      await expect(
+        asUser(db, stranger, (tx) => tx.query('select ensure_variant($1, $2, $3)', [businessId, fidget, [bla, bla]])),
+      ).rejects.toThrow(/No tenés acceso/);
+    });
+  });
 });

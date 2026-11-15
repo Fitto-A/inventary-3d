@@ -59,7 +59,7 @@ export function ImportCard() {
   return (
     <Card>
       <div className="flex items-start gap-4 border-b border-line px-5 py-4">
-        <div className="rounded-lg bg-emerald-50 p-2 text-emerald-700">
+        <div className="rounded-lg bg-success-soft p-2 text-success">
           <FileSpreadsheet className="size-5" />
         </div>
         <div>
@@ -121,12 +121,12 @@ export function ImportCard() {
             </div>
 
             {parsed.warnings.length > 0 && (
-              <div className="rounded-lg bg-amber-50 px-4 py-3">
-                <p className="mb-1 flex items-center gap-2 text-sm font-semibold text-amber-800">
+              <div className="rounded-lg bg-warning-soft px-4 py-3">
+                <p className="mb-1 flex items-center gap-2 text-sm font-semibold text-warning">
                   <TriangleAlert className="size-4" />
                   {parsed.warnings.length === 1 ? '1 aviso' : `${parsed.warnings.length} avisos`}
                 </p>
-                <ul className="list-disc space-y-0.5 pl-6 text-sm text-amber-800">
+                <ul className="list-disc space-y-0.5 pl-6 text-sm text-warning">
                   {parsed.warnings.map((w, i) => (
                     <li key={i}>
                       <span className="font-medium">
@@ -148,7 +148,7 @@ export function ImportCard() {
         )}
 
         {save.isSuccess && (
-          <div className="rounded-lg bg-emerald-50 px-4 py-4 text-sm text-emerald-800">
+          <div className="rounded-lg bg-success-soft px-4 py-4 text-sm text-success">
             <p className="flex items-center gap-2 font-semibold">
               <CircleCheck className="size-4" />
               Listo: se importaron {save.data.products} productos, {save.data.variants} variantes, {save.data.sales} ventas y{' '}

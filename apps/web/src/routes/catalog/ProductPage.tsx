@@ -5,13 +5,12 @@ import { ArrowLeft, Calculator, Pencil, Plus } from 'lucide-react';
 import clsx from 'clsx';
 import { formatMoney, formatPercent, type Tables } from '@inv3d/core';
 import { TableShell, Td, Th } from '../../components/forms';
-import { Button, Card, EmptyState, PageHeader, StockBadge } from '../../components/ui';
-import { useTable, useVariantStock, useView } from '../../lib/data';
+import { Button, Card, CardHeader, CostBreakdown, EmptyState, Figure, Figures, PageHeader, StockBadge, costSplit, marginTone } from '../../components/ui';
+import { useSettings, useTable, useVariantStock, useView } from '../../lib/data';
 import { useBusiness } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
 import { formatDay } from '../sell/SalesHistory';
 import { StockAdjustModal } from '../StockAdjustModal';
-import { marginTone } from './CatalogPage';
 import { ProductForm } from './ProductForm';
 import { ColorSwatch, VariantForm } from './VariantForm';
 
@@ -24,6 +23,8 @@ export function ProductPage() {
   const colors = useTable('colors');
   const locations = useTable('locations');
   const costs = useView('product_costs');
+  const recipeCosts = useView('recipe_costs');
+  const settings = useSettings();
   const stock = useVariantStock();
   const history = useQuery({
     queryKey: ['price_history', productId],
@@ -63,6 +64,10 @@ export function ProductPage() {
   const colorById = new Map((colors.data ?? []).map((c) => [c.id, c]));
   const locationName = new Map((locations.data ?? []).map((l) => [l.id, l.name]));
   const adjustRow = adjusting ? stockOf.get(adjusting) : undefined;
+  const recipe = cost?.recipe_id ? recipeCosts.data?.find((r) => r.recipe_id === cost.recipe_id) : undefined;
+  const money = (v: number | null | undefined) => formatMoney(v, business);
+  const units = own.reduce((s, v) => s + Math.max(stockOf.get(v.id)?.on_hand ?? 0, 0), 0);
+  const gap = product.list_price != null && cost?.suggested_price != null ? cost.suggested_price - product.list_price : null;
 
   return (
     <>
@@ -89,35 +94,47 @@ export function ProductPage() {
         }
       />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-4">
-        <Card className="p-4">
-          <p className="text-xs text-muted">Precio de lista</p>
-          <p className="mt-1 text-xl font-semibold tabular-nums">{formatMoney(product.list_price, business)}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-muted">Costo unitario</p>
-          <p className="mt-1 text-xl font-semibold tabular-nums">{formatMoney(cost?.unit_cost, business)}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-muted">Margen</p>
-          <p className={clsx('mt-1 text-xl font-semibold', marginTone(cost?.margin))}>{formatPercent(cost?.margin)}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-muted">Precio sugerido</p>
-          <p className="mt-1 text-xl font-semibold tabular-nums">{formatMoney(cost?.suggested_price, business)}</p>
-        </Card>
-      </div>
+      <Figures className="mb-4">
+        <Figure label="Precio de lista" value={product.list_price != null ? money(product.list_price) : 'Sin precio'} valueClassName={product.list_price == null ? 'text-danger' : undefined} />
+        <Figure label="Costo por unidad" value={money(cost?.unit_cost)} hint={recipe ? `Receta: ${recipe.name}` : 'Sin receta: cargala en Costos'} />
+        <Figure label="Margen" value={formatPercent(cost?.margin)} valueClassName={marginTone(cost?.margin)} />
+        <Figure
+          label="Precio sugerido"
+          value={money(cost?.suggested_price)}
+          hint={
+            gap != null && gap > 0 ? (
+              <span className="font-semibold text-warning">Estás {money(gap)} por debajo</span>
+            ) : (
+              `Para un margen de ${formatPercent(settings.data?.target_margin ?? 0.5)}`
+            )
+          }
+        />
+      </Figures>
 
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="font-semibold">Variantes</h2>
-        <Button variant="secondary" onClick={() => setVariantForm('new')}>
-          <Plus className="size-4" />
-          Nueva variante
-        </Button>
-      </div>
+      {recipe && (
+        <Card className="mb-6 px-5 py-4">
+          <h2 className="mb-3 font-semibold">En qué se va el precio</h2>
+          <CostBreakdown split={costSplit(recipe)} price={product.list_price} format={money} />
+        </Card>
+      )}
+
       <Card className="overflow-hidden">
+        <CardHeader
+          title="Variantes"
+          hint={own.length ? `${own.length} ${own.length === 1 ? 'variante' : 'variantes'} · ${units} u. en stock` : undefined}
+          action={
+            <Button variant="secondary" className="shrink-0" onClick={() => setVariantForm('new')}>
+              <Plus className="size-4" />
+              Nueva variante
+            </Button>
+          }
+        />
         {own.length === 0 ? (
-          <EmptyState title="Sin variantes">Agregá una variante por cada combinación de colores que vendés.</EmptyState>
+          <EmptyState title="Sin variantes">
+            {product.color_slots > 0
+              ? 'Cada combinación de colores se crea sola la primera vez que la producís o la encargás. También podés cargarla acá.'
+              : 'Agregá una variante para poder llevar su stock.'}
+          </EmptyState>
         ) : (
           <TableShell
             head={
@@ -138,7 +155,7 @@ export function ProductPage() {
               const vColors = (variantColors.data ?? []).filter((vc) => vc.variant_id === v.id).sort((a, b) => a.position - b.position);
               return (
                 <tr key={v.id} className={clsx(!v.active && 'opacity-60')}>
-                  <Td className="font-mono text-xs">{v.sku}</Td>
+                  <Td className="text-xs tracking-wide">{v.sku}</Td>
                   <Td>
                     <span className="flex flex-wrap items-center gap-2">
                       {vColors.length === 0 && <span className="text-muted">—</span>}
@@ -154,8 +171,8 @@ export function ProductPage() {
                     </span>
                   </Td>
                   <Td className="text-muted">{(v.default_location_id && locationName.get(v.default_location_id)) || 'Principal'}</Td>
-                  <Td align="right">{formatMoney(v.list_price ?? product.list_price, business)}</Td>
-                  <Td align="right" className="font-semibold">
+                  <Td align="right">{money(v.list_price ?? product.list_price)}</Td>
+                  <Td align="right" className="font-display text-base font-bold">
                     {s?.on_hand ?? 0}
                   </Td>
                   <Td>{s && <StockBadge status={s.status} />}</Td>
@@ -178,17 +195,20 @@ export function ProductPage() {
       </Card>
 
       {(history.data?.length ?? 0) > 1 && (
-        <>
-          <h2 className="mb-3 mt-8 font-semibold">Historial de precios</h2>
-          <Card className="divide-y divide-line">
-            {history.data!.map((h) => (
-              <div key={h.id} className="flex justify-between px-5 py-2.5 text-sm">
-                <span className="text-muted">{new Date(h.valid_from).toLocaleDateString(business.locale)}</span>
-                <span className="font-medium tabular-nums">{formatMoney(h.price, business)}</span>
-              </div>
+        <Card className="mt-6 max-w-xl overflow-hidden">
+          <CardHeader title="Historial de precios" hint="Precio de lista del producto en cada cambio" />
+          <ul className="divide-y divide-line">
+            {history.data!.map((h, i) => (
+              <li key={h.id} className="flex justify-between px-5 py-2.5 text-sm">
+                <span className="text-muted">
+                  {new Date(h.valid_from).toLocaleDateString(business.locale)}
+                  {i === 0 && <span className="ml-2 rounded-full bg-raised px-2 py-0.5 text-xs font-semibold text-ink">Actual</span>}
+                </span>
+                <span className={i === 0 ? "font-semibold tabular-nums" : "text-muted tabular-nums"}>{money(h.price)}</span>
+              </li>
             ))}
-          </Card>
-        </>
+          </ul>
+        </Card>
       )}
 
       {editing && <ProductForm product={product} onClose={() => setEditing(false)} />}

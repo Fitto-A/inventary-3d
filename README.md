@@ -1,4 +1,4 @@
-# Inventario 3D
+# Capas 3D
 
 Gestión de stock, producción, ventas, pedidos y costos para emprendimientos de impresión 3D.
 Nace de la planilla `3D - Inventario Stock .xlsx`; el diseño completo está en [docs/PROPUESTA.md](docs/PROPUESTA.md).

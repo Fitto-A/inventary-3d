@@ -7,6 +7,9 @@ dist/
 coverage/
 supabase/.temp/
 supabase/.branches/
+# Carpeta que crea la CLI si se corre desde supabase/ en vez de la raíz
+supabase/supabase/
+*.tsbuildinfo
 
 # Datos reales del negocio: no versionar
 *.xlsx

@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Redirect, Tabs } from 'expo-router';
 import { ActivityIndicator, Text, View } from 'react-native';
-import { Button, colors, styles } from '../../components/ui';
+import { Button, ThemeToggle, useTheme } from '../../components/ui';
 import { useSession } from '../../lib/session';
 
 const TABS = [
@@ -14,6 +14,7 @@ const TABS = [
 
 export default function TabLayout() {
   const { session, business, loading, signOut } = useSession();
+  const { colors, styles } = useTheme();
 
   if (loading) {
     return (
@@ -36,10 +37,12 @@ export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: colors.brandDark,
+        tabBarActiveTintColor: colors.brandText,
         tabBarInactiveTintColor: colors.muted,
+        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.line },
         headerStyle: { backgroundColor: colors.surface },
         headerTitleStyle: { fontWeight: '700', color: colors.ink },
+        headerRight: () => <ThemeToggle />,
         sceneStyle: { backgroundColor: colors.canvas },
       }}
     >

@@ -1,19 +1,19 @@
 {
   "expo": {
-    "name": "Inventario 3D",
-    "slug": "inventario-3d",
-    "scheme": "inventario3d",
+    "name": "Capas 3D",
+    "slug": "capas-3d",
+    "scheme": "capas3d",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.inventario3d.app"
+      "bundleIdentifier": "com.capas3d.app"
     },
     "android": {
-      "package": "com.inventario3d.app",
+      "package": "com.capas3d.app",
       "adaptiveIcon": {
-        "backgroundColor": "#F97316",
+        "backgroundColor": "#88498F",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

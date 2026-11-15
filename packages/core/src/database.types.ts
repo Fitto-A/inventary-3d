@@ -503,6 +503,13 @@ export type Database = {
             foreignKeyName: "orders_business_id_customer_id_fkey"
             columns: ["business_id", "customer_id"]
             isOneToOne: false
+            referencedRelation: "customer_summary"
+            referencedColumns: ["business_id", "customer_id"]
+          },
+          {
+            foreignKeyName: "orders_business_id_customer_id_fkey"
+            columns: ["business_id", "customer_id"]
+            isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["business_id", "id"]
           },
@@ -896,6 +903,8 @@ export type Database = {
           business_id: string
           category_id: string | null
           code: string
+          color_slot_labels: string[]
+          color_slots: number
           created_at: string
           default_recipe_id: string | null
           description: string | null
@@ -911,6 +920,8 @@ export type Database = {
           business_id: string
           category_id?: string | null
           code: string
+          color_slot_labels?: string[]
+          color_slots?: number
           created_at?: string
           default_recipe_id?: string | null
           description?: string | null
@@ -926,6 +937,8 @@ export type Database = {
           business_id?: string
           category_id?: string | null
           code?: string
+          color_slot_labels?: string[]
+          color_slots?: number
           created_at?: string
           default_recipe_id?: string | null
           description?: string | null
@@ -1290,6 +1303,13 @@ export type Database = {
             foreignKeyName: "sales_business_id_customer_id_fkey"
             columns: ["business_id", "customer_id"]
             isOneToOne: false
+            referencedRelation: "customer_summary"
+            referencedColumns: ["business_id", "customer_id"]
+          },
+          {
+            foreignKeyName: "sales_business_id_customer_id_fkey"
+            columns: ["business_id", "customer_id"]
+            isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["business_id", "id"]
           },
@@ -1642,7 +1662,15 @@ export type Database = {
           purchases: number | null
           total_spent: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "customers_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       material_unit_costs: {
         Row: {
@@ -1782,7 +1810,22 @@ export type Database = {
           sold_on: string | null
           variant_id: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "sale_items_business_id_variant_id_fkey"
+            columns: ["business_id", "variant_id"]
+            isOneToOne: false
+            referencedRelation: "variant_stock"
+            referencedColumns: ["business_id", "variant_id"]
+          },
+          {
+            foreignKeyName: "sale_items_business_id_variant_id_fkey"
+            columns: ["business_id", "variant_id"]
+            isOneToOne: false
+            referencedRelation: "variants"
+            referencedColumns: ["business_id", "id"]
+          },
+        ]
       }
       sales_monthly: {
         Row: {
@@ -1853,6 +1896,7 @@ export type Database = {
           business_id: string | null
           category_id: string | null
           category_name: string | null
+          color_ids: string[] | null
           colors: string | null
           last_production_on: string | null
           last_sale_on: string | null
@@ -1925,6 +1969,14 @@ export type Database = {
           p_sold_on?: string
         }
         Returns: Json
+      }
+      ensure_variant: {
+        Args: {
+          p_business_id: string
+          p_color_ids?: string[]
+          p_product_id: string
+        }
+        Returns: string
       }
       import_workbook: {
         Args: { p_business_id: string; p_data: Json }

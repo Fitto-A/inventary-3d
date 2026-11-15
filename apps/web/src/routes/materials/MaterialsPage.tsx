@@ -6,7 +6,7 @@ import { formatMoney, formatNumber, printerHourlyCost, type Tables } from '@inv3
 import { ListEditor } from '../../components/ListEditor';
 import { Checkbox, Field, Modal, NumberInput, Select, TableShell, Tabs, Td, Textarea, Th } from '../../components/forms';
 import { Options } from '../../components/pickers';
-import { Button, Card, ErrorMessage, Input, PageHeader } from '../../components/ui';
+import { Button, Card, CardHeader, ErrorMessage, Input, PageHeader } from '../../components/ui';
 import { friendlyError, tableApi, today, useSaveMutation, useSettings, useTable, useView } from '../../lib/data';
 import { useBusiness } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
@@ -66,30 +66,34 @@ function FilamentTab() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {unitCosts.data?.map((m) => (
           <Card key={m.material_id} className="p-4">
-            <p className="text-sm text-muted">{m.name}</p>
-            <p className="mt-1 text-xl font-semibold tabular-nums">
+            <p className="text-sm font-semibold">{m.name}</p>
+            <p className="mt-1 font-display text-[1.65rem] leading-tight font-bold tabular-nums">
               {formatMoney((m.unit_cost ?? 0) * 1000, business)}
-              <span className="text-sm font-normal text-muted"> / {m.unit === 'ml' ? 'litro' : 'kg'}</span>
+              <span className="font-sans text-sm font-normal text-muted"> / {m.unit === 'ml' ? 'litro' : 'kg'}</span>
             </p>
-            <p className="mt-1 text-xs text-muted">Promedio de {m.lots_in_stock} {m.lots_in_stock === 1 ? 'rollo' : 'rollos'} en stock</p>
+            {m.lots_in_stock ? (
+              <p className="mt-1 text-xs text-muted">Promedio de {m.lots_in_stock} {m.lots_in_stock === 1 ? 'rollo' : 'rollos'} en uso</p>
+            ) : (
+              <p className="mt-1 text-xs font-semibold text-warning">Sin rollos en uso: promedio de todas las compras</p>
+            )}
           </Card>
         ))}
       </div>
 
       <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-          <div>
-            <h2 className="font-semibold">Rollos y botellas</h2>
-            <p className="text-sm text-muted">Cuando se termina uno, desmarcalo: deja de contar para el promedio.</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <Checkbox label="Ver terminados" checked={showFinished} onChange={setShowFinished} />
-            <Button variant="secondary" onClick={() => setLotForm('new')}>
-              <Plus className="size-4" />
-              Nueva compra
-            </Button>
-          </div>
-        </div>
+        <CardHeader
+          title="Rollos y botellas"
+          hint="Cuando se termina uno, marcalo como terminado: deja de contar para el costo promedio."
+          action={
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-3">
+              <Checkbox label="Ver terminados" checked={showFinished} onChange={setShowFinished} />
+              <Button onClick={() => setLotForm('new')}>
+                <Plus className="size-4" />
+                Nueva compra
+              </Button>
+            </div>
+          }
+        />
         <ErrorMessage error={toggle.error} />
         <TableShell
           head={
@@ -100,7 +104,7 @@ function FilamentTab() {
               <Th>Color</Th>
               <Th align="right">Cantidad</Th>
               <Th align="right">Precio</Th>
-              <Th align="center">En stock</Th>
+              <Th align="center">Estado</Th>
               <Th />
             </>
           }
@@ -114,7 +118,19 @@ function FilamentTab() {
               <Td align="right">{formatNumber(l.quantity)}</Td>
               <Td align="right">{formatMoney(l.price, business)}</Td>
               <Td align="center">
-                <input type="checkbox" aria-label="En stock" className="size-4 accent-brand-500" checked={l.in_stock} onChange={() => toggle.mutate(l)} />
+                <button
+                  type="button"
+                  onClick={() => toggle.mutate(l)}
+                  disabled={toggle.isPending}
+                  title={l.in_stock ? 'Marcar como terminado' : 'Volver a ponerlo en uso'}
+                  className={clsx(
+                    'inline-flex items-center gap-1.5 rounded-full py-0.5 pr-2.5 pl-2 text-xs font-semibold whitespace-nowrap transition-colors disabled:opacity-50',
+                    l.in_stock ? 'bg-success-soft text-success hover:bg-success-soft/70' : 'bg-raised text-muted ring-1 ring-line hover:text-ink',
+                  )}
+                >
+                  <span className="size-1.5 rounded-full bg-current" aria-hidden />
+                  {l.in_stock ? 'En uso' : 'Terminado'}
+                </button>
               </Td>
               <Td align="right">
                 <Button variant="ghost" className="px-2 py-1" aria-label="Editar" onClick={() => setLotForm(l)}>
@@ -264,14 +280,14 @@ function PrintersTab() {
                   <Pencil className="size-4" />
                 </Button>
               </div>
-              <p className="mt-3 text-2xl font-semibold tabular-nums">
+              <p className="mt-3 font-display text-[1.65rem] leading-tight font-bold tabular-nums">
                 {money(c?.hourly_cost)}
-                <span className="text-sm font-normal text-muted"> / hora</span>
+                <span className="font-sans text-sm font-normal text-muted"> / hora</span>
               </p>
               {c?.is_overridden ? (
-                <p className="mt-1 text-xs text-amber-700">Valor fijo cargado a mano. Completá los datos y desactivalo para que se calcule.</p>
+                <p className="mt-1 text-xs text-warning">Valor fijo cargado a mano. Completá los datos y desactivalo para que se calcule.</p>
               ) : (
-                <dl className="mt-2 grid grid-cols-3 gap-2 text-xs">
+                <dl className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-raised px-3 py-2 text-xs">
                   <div>
                     <dt className="text-muted">Amortización</dt>
                     <dd className="tabular-nums">{money(c?.amortization_per_hour)}</dd>

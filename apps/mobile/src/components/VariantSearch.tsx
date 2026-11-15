@@ -3,7 +3,7 @@ import { FlatList, Pressable, Text, View } from 'react-native';
 import { formatMoney, normalizeText, type VariantStockRow } from '@inv3d/core';
 import { useVariantStock } from '../lib/data';
 import { useBusiness } from '../lib/session';
-import { colors, Input, StockBadge, styles } from './ui';
+import { Input, StockBadge, useTheme } from './ui';
 
 export function matchesVariant(v: VariantStockRow, query: string) {
   const q = normalizeText(query);
@@ -14,6 +14,7 @@ export function matchesVariant(v: VariantStockRow, query: string) {
 
 /** Buscador + lista de variantes. Tocar una fila la elige. */
 export function VariantSearch({ onPick, header, footer }: { onPick: (v: VariantStockRow) => void; header?: ReactElement; footer?: ReactElement }) {
+  const { colors, styles } = useTheme();
   const business = useBusiness();
   const stock = useVariantStock();
   const [query, setQuery] = useState('');

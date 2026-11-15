@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
 import { STOCK_STATUS_LABELS, formatMoney, type StockStatus } from '@inv3d/core';
 import { matchesVariant } from '../../components/VariantSearch';
-import { Card, Chip, colors, Empty, Input, StockBadge, styles } from '../../components/ui';
+import { Card, Chip, Empty, Input, StockBadge, useTheme } from '../../components/ui';
 import { useVariantStock } from '../../lib/data';
 import { useBusiness } from '../../lib/session';
 
 const FILTERS: (StockStatus | 'all')[] = ['all', 'low', 'out_of_stock', 'ok', 'made_to_order', 'review'];
 
 export default function Stock() {
+  const { colors, styles } = useTheme();
   const business = useBusiness();
   const stock = useVariantStock();
   const [query, setQuery] = useState('');

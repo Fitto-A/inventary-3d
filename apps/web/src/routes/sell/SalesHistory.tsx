@@ -54,7 +54,7 @@ export function SalesHistory() {
             const expanded = open === s.id;
             return (
               <Fragment key={s.id}>
-                <tr className={clsx('cursor-pointer hover:bg-canvas/60', voided && 'text-muted line-through')} onClick={() => setOpen(expanded ? null : s.id)}>
+                <tr className={clsx('cursor-pointer hover:bg-raised', voided && 'text-muted line-through')} onClick={() => setOpen(expanded ? null : s.id)}>
                   <Td>
                     <span className="flex items-center gap-1 font-medium">
                       {expanded ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}#{s.number}
@@ -123,7 +123,7 @@ export function SalesHistory() {
             <Button variant="secondary" onClick={() => setVoiding(null)}>
               Volver
             </Button>
-            <Button className="bg-red-600 hover:bg-red-700" disabled={doVoid.isPending} onClick={() => doVoid.mutate(undefined)}>
+            <Button variant="danger" disabled={doVoid.isPending} onClick={() => doVoid.mutate(undefined)}>
               Anular venta
             </Button>
           </>

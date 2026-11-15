@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { listVariantStock, type Database, type Tables } from '@inv3d/core';
+import { listOrders, listVariantStock, type Database, type OrderStatus, type StockStatus, type Tables } from '@inv3d/core';
 import { useBusiness } from './session';
 import { supabase } from './supabase';
 
@@ -43,6 +43,32 @@ export function useVariantStock() {
     queryKey: ['variant_stock', business.id],
     queryFn: () => listVariantStock(supabase, business.id),
   });
+}
+
+export function useOrders() {
+  const business = useBusiness();
+  return useQuery({ queryKey: ['orders', business.id], queryFn: () => listOrders(supabase, business.id) });
+}
+
+export const OPEN_ORDER_STATUSES: OrderStatus[] = ['pending', 'in_production', 'ready'];
+export const ALERT_STATUSES: StockStatus[] = ['low', 'out_of_stock', 'review'];
+
+/** Lo que espera atención hoy: se muestra en la navegación y en Inicio. */
+export function useWorkload() {
+  const stock = useVariantStock();
+  const orders = useOrders();
+  const today = new Date().toLocaleDateString('sv-SE');
+  const variants = stock.data ?? [];
+  const open = (orders.data ?? []).filter((o) => OPEN_ORDER_STATUSES.includes(o.status));
+  return {
+    stock,
+    orders,
+    openOrders: open,
+    overdueOrders: open.filter((o) => o.due_on && o.due_on < today),
+    stockAlerts: variants.filter((v) => v.active && ALERT_STATUSES.includes(v.status)),
+    toPrint: variants.filter((v) => v.to_print > 0),
+    unitsToPrint: variants.reduce((s, v) => s + Math.max(v.to_print, 0), 0),
+  };
 }
 
 export function useSettings() {

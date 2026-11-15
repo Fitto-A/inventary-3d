@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { ORDER_STATUS, deliverOrder, formatMoney, listOrders, setOrderStatus, type OrderStatus, type OrderWithItems } from '@inv3d/core';
-import { Button, Card, Chip, colors, Empty, ErrorText, styles } from '../../components/ui';
+import { Button, Card, Chip, Empty, ErrorText, useTheme } from '../../components/ui';
 import { usePaymentMethods, useSaveMutation, useVariantStock } from '../../lib/data';
 import { useBusiness } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
@@ -10,6 +10,7 @@ import { supabase } from '../../lib/supabase';
 const OPEN: OrderStatus[] = ['pending', 'in_production', 'ready'];
 
 export default function Orders() {
+  const { styles } = useTheme();
   const business = useBusiness();
   const orders = useQuery({ queryKey: ['orders', business.id], queryFn: () => listOrders(supabase, business.id) });
   const stock = useVariantStock();
@@ -31,6 +32,7 @@ export default function Orders() {
 }
 
 function OrderCard({ order, variants }: { order: OrderWithItems; variants: Map<string, { product_name: string; colors: string | null; list_price: number | null; to_print: number }> }) {
+  const { colors, styles } = useTheme();
   const business = useBusiness();
   const payments = usePaymentMethods();
   const [delivering, setDelivering] = useState(false);
@@ -60,7 +62,7 @@ function OrderCard({ order, variants }: { order: OrderWithItems; variants: Map<s
               <Text style={{ flex: 1, color: colors.ink }} numberOfLines={1}>
                 {i.quantity} × {v ? `${v.product_name}${v.colors ? ` (${v.colors})` : ''}` : i.description}
               </Text>
-              {v && v.to_print > 0 && <Text style={{ color: colors.brandDark, fontSize: 12, fontWeight: '600' }}>imprimir {v.to_print}</Text>}
+              {v && v.to_print > 0 && <Text style={{ color: colors.brandText, fontSize: 12, fontWeight: '600' }}>imprimir {v.to_print}</Text>}
             </View>
           );
         })}

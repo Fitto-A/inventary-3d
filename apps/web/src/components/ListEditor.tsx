@@ -83,7 +83,7 @@ export function ListEditor<T extends TableName>({
           }
         >
           {rows.map((row) => (
-            <tr key={row.id} className={clsx('hover:bg-canvas/60', row.active === false && 'opacity-60')}>
+            <tr key={row.id} className={clsx('hover:bg-raised', row.active === false && 'opacity-60')}>
               {visibleColumns.map((c) => (
                 <Td key={c.key} align={['number', 'percent', 'money'].includes(c.type) ? 'right' : c.type === 'boolean' ? 'center' : 'left'}>
                   <CellView column={c} value={row[c.key]} />
@@ -136,7 +136,7 @@ function CellView({ column, value }: { column: Column; value: unknown }) {
   const business = useBusiness();
   switch (column.type) {
     case 'boolean':
-      return value ? <span className="text-emerald-700">Sí</span> : <span className="text-muted">No</span>;
+      return value ? <span className="text-success">Sí</span> : <span className="text-muted">No</span>;
     case 'money':
       return <>{formatMoney(value as number, business)}</>;
     case 'percent':
@@ -147,11 +147,11 @@ function CellView({ column, value }: { column: Column; value: unknown }) {
       return (
         <span className="inline-flex items-center gap-2">
           <ColorSwatch hex={(value as string) ?? null} />
-          <span className="font-mono text-xs text-muted">{(value as string) ?? '—'}</span>
+          <span className="text-xs tracking-wide text-muted">{(value as string) ?? '—'}</span>
         </span>
       );
     case 'code':
-      return <span className="font-mono text-xs">{String(value ?? '')}</span>;
+      return <span className="text-xs tracking-wide">{String(value ?? '')}</span>;
     default:
       return <>{value == null || value === '' ? '—' : String(value)}</>;
   }

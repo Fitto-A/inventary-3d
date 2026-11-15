@@ -39,13 +39,20 @@ export const saleSchema = z
   });
 export type SaleInput = z.input<typeof saleSchema>;
 
-export const productionItemSchema = z.object({
-  variant_id: uuid,
-  quantity: z.number().int().nonnegative(),
-  failed_quantity: z.number().int().nonnegative().default(0),
-  recipe_id: uuid.optional(),
-  location_id: uuid.optional(),
-}).refine((i) => i.quantity + i.failed_quantity > 0, { message: 'Cargá al menos una unidad' });
+// Cada ítem es una variante existente o un producto con sus colores (la base crea la
+// variante si esa combinación todavía no existe).
+export const productionItemSchema = z
+  .object({
+    variant_id: uuid.optional(),
+    product_id: uuid.optional(),
+    color_ids: z.array(uuid).max(8).optional(),
+    quantity: z.number().int().nonnegative(),
+    failed_quantity: z.number().int().nonnegative().default(0),
+    recipe_id: uuid.optional(),
+    location_id: uuid.optional(),
+  })
+  .refine((i) => i.quantity + i.failed_quantity > 0, { message: 'Cargá al menos una unidad' })
+  .refine((i) => i.variant_id || i.product_id, { message: 'Falta elegir qué se imprimió' });
 
 export const productionSchema = z.object({
   produced_on: isoDate.optional(),
@@ -67,6 +74,8 @@ export const productSchema = z.object({
   category_id: uuid.nullable().optional(),
   list_price: money.nullable().optional(),
   notes: z.string().trim().optional(),
+  color_slots: z.number().int().min(0, 'Entre 0 y 8 colores').max(8, 'Entre 0 y 8 colores').default(0),
+  color_slot_labels: z.array(z.string().trim()).max(8).default([]),
 });
 export type ProductInput = z.input<typeof productSchema>;
 

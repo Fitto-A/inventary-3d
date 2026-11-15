@@ -41,6 +41,8 @@ export interface VariantStockRow {
   category_id: string | null;
   category_name: string | null;
   colors: string | null;
+  /** Ids de los colores en orden (posición 1, 2…). */
+  color_ids: string[];
   list_price: number | null;
   low_stock_threshold: number;
   active: boolean;

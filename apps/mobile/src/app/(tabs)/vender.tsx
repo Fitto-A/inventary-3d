@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { formatMoney, registerSale, type VariantStockRow } from '@inv3d/core';
 import { VariantSearch } from '../../components/VariantSearch';
-import { Button, Card, Chip, colors, ErrorText, Input, Stepper, styles } from '../../components/ui';
+import { Button, Card, Chip, ErrorText, Input, Stepper, useTheme } from '../../components/ui';
 import { findOrCreateCustomer, today, usePaymentMethods, useSaveMutation } from '../../lib/data';
 import { useBusiness } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
@@ -13,6 +13,7 @@ interface Line {
 }
 
 export default function Sell() {
+  const { colors, styles } = useTheme();
   const business = useBusiness();
   const payments = usePaymentMethods();
   const [lines, setLines] = useState<Line[]>([]);
@@ -55,7 +56,7 @@ export default function Sell() {
   const cart = (
     <View style={{ gap: 12 }}>
       {saved !== null && (
-        <Text style={{ color: colors.success, backgroundColor: '#ECFDF5', padding: 10, borderRadius: 8 }}>Venta #{saved} registrada.</Text>
+        <Text style={styles.success}>Venta #{saved} registrada.</Text>
       )}
       {lines.length > 0 && (
         <Card style={{ gap: 10 }}>
@@ -68,7 +69,7 @@ export default function Sell() {
                 <Text style={styles.muted} numberOfLines={1}>
                   {l.variant.colors ?? l.variant.sku} · {money(l.variant.list_price ?? 0)}
                 </Text>
-                {l.quantity > l.variant.available && <Text style={{ color: '#B45309', fontSize: 12 }}>Quedan {Math.max(l.variant.available, 0)} disponibles</Text>}
+                {l.quantity > l.variant.available && <Text style={{ color: colors.warning, fontSize: 12 }}>Quedan {Math.max(l.variant.available, 0)} disponibles</Text>}
               </View>
               <Stepper
                 value={l.quantity}

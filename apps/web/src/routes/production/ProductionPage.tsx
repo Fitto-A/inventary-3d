@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Plus, Printer, Trash2 } from 'lucide-react';
-import { listProductionRuns, registerProduction, type VariantStockRow } from '@inv3d/core';
+import { ArrowRight, Plus, Printer, Trash2, X } from 'lucide-react';
+import { choiceFromVariant, listProductionRuns, registerProduction, variantRef, type VariantChoice, type VariantStockRow } from '@inv3d/core';
 import { Field, NumberInput, Notice, Select, TableShell, Td, Textarea, Th } from '../../components/forms';
-import { Options, VariantPicker } from '../../components/pickers';
+import { Options, VariantOrCombinationPicker } from '../../components/pickers';
 import { Button, Card, EmptyState, ErrorMessage, Input, PageHeader, StockBadge } from '../../components/ui';
 import { today, useSaveMutation, useTable, useVariantStock } from '../../lib/data';
 import { useBusiness } from '../../lib/session';
@@ -11,9 +11,11 @@ import { supabase } from '../../lib/supabase';
 import { formatDay } from '../sell/SalesHistory';
 
 interface Line {
-  variant: VariantStockRow;
+  variant: VariantChoice;
   quantity: number;
   failed: number;
+  /** Las fallidas son raras: el campo se muestra sólo si se pide. */
+  showFailed: boolean;
 }
 
 /** Cuánto conviene imprimir: lo que falta para pedidos o para superar el aviso. */
@@ -48,12 +50,12 @@ export function ProductionPage() {
     [stock.data],
   );
 
-  const add = (variant: VariantStockRow, quantity = 1) => {
+  const add = (variant: VariantChoice, quantity = 1) => {
     setSaved(false);
     setLines((prev) =>
-      prev.some((l) => l.variant.variant_id === variant.variant_id)
-        ? prev.map((l) => (l.variant.variant_id === variant.variant_id ? { ...l, quantity: l.quantity + quantity } : l))
-        : [...prev, { variant, quantity, failed: 0 }],
+      prev.some((l) => l.variant.key === variant.key)
+        ? prev.map((l) => (l.variant.key === variant.key ? { ...l, quantity: l.quantity + quantity } : l))
+        : [...prev, { variant, quantity, failed: 0, showFailed: false }],
     );
   };
 
@@ -64,7 +66,7 @@ export function ProductionPage() {
         printer_id: effectivePrinter || undefined,
         location_id: locationId || undefined,
         notes: notes.trim() || undefined,
-        items: lines.map((l) => ({ variant_id: l.variant.variant_id, quantity: l.quantity, failed_quantity: l.failed })),
+        items: lines.map((l) => ({ ...variantRef(l.variant), quantity: l.quantity, failed_quantity: l.failed })),
       }),
     () => {
       setLines([]);
@@ -74,6 +76,7 @@ export function ProductionPage() {
   );
 
   const units = lines.reduce((s, l) => s + l.quantity, 0);
+  const patch = (l: Line, p: Partial<Line>) => setLines((prev) => prev.map((x) => (x === l ? { ...x, ...p } : x)));
 
   return (
     <>
@@ -81,79 +84,124 @@ export function ProductionPage() {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <Card className="p-5">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Field label="Fecha">
-              <Input type="date" value={producedOn} onChange={(e) => setProducedOn(e.target.value)} />
-            </Field>
-            <Field label="Impresora">
-              <Select value={effectivePrinter} onChange={(e) => setPrinterId(e.target.value)}>
-                <Options items={printers.data} empty="—" />
-              </Select>
-            </Field>
-            <Field label="Guardar en">
-              <Select value={locationId} onChange={(e) => setLocationId(e.target.value)}>
-                <Options items={locations.data} empty="Ubicación habitual" />
-              </Select>
-            </Field>
-          </div>
-
-          <div className="mt-5">
-            <VariantPicker onPick={(v) => add(v)} placeholder="Agregar lo impreso: producto, color o SKU…" />
+          <div>
+            <VariantOrCombinationPicker onPick={(v) => add(v)} placeholder="Agregar lo impreso: producto, color o SKU…" />
           </div>
 
           {lines.length === 0 ? (
             <EmptyState icon={<Printer className="size-6" />} title="Nada cargado todavía">
-              Buscá las variantes que imprimiste o sumalas desde las sugerencias.
+              Buscá lo que imprimiste, sumalo desde las sugerencias o elegí producto + colores si es una combinación nueva.
             </EmptyState>
           ) : (
-            <table className="mt-4 w-full text-sm">
-              <thead className="text-left text-xs uppercase tracking-wide text-muted">
-                <tr>
-                  <th className="py-2 font-medium">Variante</th>
-                  <th className="w-28 py-2 font-medium">Buenas</th>
-                  <th className="w-28 py-2 font-medium">Fallidas</th>
-                  <th className="w-10" />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
+            <section className="mt-6" aria-labelledby="printed-title">
+              <div className="mb-2.5 flex items-baseline justify-between gap-3">
+                <h2 id="printed-title" className="font-semibold">
+                  Lo que imprimiste
+                </h2>
+                <p className="text-xs text-muted tabular-nums">
+                  {lines.length} {lines.length === 1 ? 'variante' : 'variantes'}
+                </p>
+              </div>
+              <ul className="space-y-2.5">
                 {lines.map((l) => (
-                  <tr key={l.variant.variant_id}>
-                    <td className="py-2 pr-3">
-                      <p className="font-medium">{l.variant.product_name}</p>
-                      <p className="text-xs text-muted">
-                        {l.variant.sku} · stock actual {l.variant.on_hand}
-                      </p>
-                    </td>
-                    <td className="py-2 pr-2">
-                      <NumberInput
-                        aria-label="Cantidad buena"
-                        min={0}
-                        step={1}
-                        value={l.quantity}
-                        onChange={(v) => setLines((p) => p.map((x) => (x === l ? { ...x, quantity: Math.max(0, Math.round(v ?? 0)) } : x)))}
-                      />
-                    </td>
-                    <td className="py-2 pr-2">
-                      <NumberInput
-                        aria-label="Cantidad fallida"
-                        min={0}
-                        step={1}
-                        value={l.failed}
-                        onChange={(v) => setLines((p) => p.map((x) => (x === l ? { ...x, failed: Math.max(0, Math.round(v ?? 0)) } : x)))}
-                      />
-                    </td>
-                    <td className="py-2 text-right">
-                      <Button variant="ghost" className="px-2" aria-label="Quitar" onClick={() => setLines((p) => p.filter((x) => x !== l))}>
-                        <Trash2 className="size-4" />
-                      </Button>
-                    </td>
-                  </tr>
+                  <li key={l.variant.key} className="overflow-hidden rounded-xl border border-line bg-raised">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
+                      <div className="min-w-0 flex-1 basis-48">
+                        <p className="truncate font-semibold">{l.variant.product_name}</p>
+                        {l.variant.colors && <p className="truncate text-sm text-muted">{l.variant.colors}</p>}
+                        <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted">
+                          <span className="rounded-md bg-surface px-1.5 py-0.5 font-medium tracking-wide text-ink ring-1 ring-line">{l.variant.sku}</span>
+                          {l.variant.variant_id ? (
+                            <span className="inline-flex items-center gap-1 tabular-nums">
+                              Stock {l.variant.on_hand}
+                              <ArrowRight className="size-3" aria-label="pasa a" />
+                              <span className="font-semibold text-ink">{l.variant.on_hand + l.quantity}</span>
+                            </span>
+                          ) : (
+                            <span className="rounded-md bg-brand-50 px-1.5 py-0.5 font-medium text-brand-700">Combinación nueva</span>
+                          )}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <label className="flex items-center gap-2 text-sm font-medium">
+                          Buenas
+                          {/* El control trae w-full: el ancho lo fija el contenedor. */}
+                          <span className="block w-20">
+                            <NumberInput
+                              min={0}
+                              step={1}
+                              value={l.quantity}
+                              onChange={(v) => patch(l, { quantity: Math.max(0, Math.round(v ?? 0)) })}
+                            />
+                          </span>
+                        </label>
+                        <button
+                          type="button"
+                          aria-label={`Quitar ${l.variant.product_name}`}
+                          title="Quitar"
+                          onClick={() => setLines((p) => p.filter((x) => x !== l))}
+                          className="rounded-[10px] p-2 text-danger transition-colors hover:bg-danger-soft"
+                        >
+                          <Trash2 className="size-4" />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex min-h-10 items-center border-t border-line px-4 py-1.5">
+                      {l.showFailed ? (
+                        <div className="flex items-center gap-2">
+                          <label className="flex items-center gap-2 text-xs font-medium text-muted">
+                            Fallidas
+                            <span className="block w-20">
+                              <NumberInput
+                                min={0}
+                                step={1}
+                                value={l.failed}
+                                onChange={(v) => patch(l, { failed: Math.max(0, Math.round(v ?? 0)) })}
+                              />
+                            </span>
+                          </label>
+                          <button
+                            type="button"
+                            aria-label="Quitar fallidas"
+                            onClick={() => patch(l, { failed: 0, showFailed: false })}
+                            className="rounded-md p-1 text-muted hover:bg-surface hover:text-ink"
+                          >
+                            <X className="size-3.5" />
+                          </button>
+                          <span className="text-xs text-muted">No suman al stock.</span>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => patch(l, { showFailed: true })}
+                          className="text-xs font-medium text-accent-text underline-offset-2 hover:underline"
+                        >
+                          + Anotar fallidas
+                        </button>
+                      )}
+                    </div>
+                  </li>
                 ))}
-              </tbody>
-            </table>
+              </ul>
+            </section>
           )}
 
-          <div className="mt-4 space-y-3">
+          <div className="mt-5 space-y-3 border-t border-line pt-5">
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Field label="Fecha">
+                <Input type="date" value={producedOn} onChange={(e) => setProducedOn(e.target.value)} />
+              </Field>
+              <Field label="Impresora">
+                <Select value={effectivePrinter} onChange={(e) => setPrinterId(e.target.value)}>
+                  <Options items={printers.data} empty="—" />
+                </Select>
+              </Field>
+              <Field label="Guardar en">
+                <Select value={locationId} onChange={(e) => setLocationId(e.target.value)}>
+                  <Options items={locations.data} empty="Ubicación habitual" />
+                </Select>
+              </Field>
+            </div>
             <Field label="Notas">
               <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Ej.: placa doble, cambio de filamento…" />
             </Field>
@@ -188,7 +236,7 @@ export function ProductionPage() {
                         {v.to_print > 0 ? <span className="font-medium text-brand-700">{v.to_print} para pedidos</span> : <StockBadge status={v.status} />}
                       </p>
                     </div>
-                    <Button variant="secondary" className="px-2 py-1 text-xs" onClick={() => add(v, qty)}>
+                    <Button variant="secondary" className="px-2 py-1 text-xs" onClick={() => add(choiceFromVariant(v), qty)}>
                       <Plus className="size-3.5" />
                       {qty}
                     </Button>
