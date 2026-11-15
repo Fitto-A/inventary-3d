@@ -5,7 +5,7 @@ import { ArrowLeft, Calculator, Pencil, Plus } from 'lucide-react';
 import clsx from 'clsx';
 import { formatMoney, formatPercent, type Tables } from '@inv3d/core';
 import { TableShell, Td, Th } from '../../components/forms';
-import { Button, Card, CardHeader, CostBreakdown, EmptyState, Figure, Figures, PageHeader, StockBadge, costSplit, marginTone } from '../../components/ui';
+import { Button, EditButton, Card, CardHeader, CostBreakdown, EmptyState, Figure, Figures, PageHeader, StockBadge, costSplit, marginTone } from '../../components/ui';
 import { useSettings, useTable, useVariantStock, useView } from '../../lib/data';
 import { useBusiness } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
@@ -87,7 +87,7 @@ export function ProductPage() {
               </Button>
             </Link>
             <Button variant="secondary" onClick={() => setEditing(true)}>
-              <Pencil className="size-4" />
+              <Pencil className="size-4 text-accent-text" />
               Editar
             </Button>
           </>
@@ -123,7 +123,7 @@ export function ProductPage() {
           title="Variantes"
           hint={own.length ? `${own.length} ${own.length === 1 ? 'variante' : 'variantes'} · ${units} u. en stock` : undefined}
           action={
-            <Button variant="secondary" className="shrink-0" onClick={() => setVariantForm('new')}>
+            <Button variant="outline" className="shrink-0" onClick={() => setVariantForm('new')}>
               <Plus className="size-4" />
               Nueva variante
             </Button>
@@ -182,9 +182,7 @@ export function ProductPage() {
                       <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => setAdjusting(v.id)}>
                         Ajustar stock
                       </Button>
-                      <Button variant="ghost" className="px-2 py-1" aria-label="Editar variante" onClick={() => setVariantForm(v)}>
-                        <Pencil className="size-4" />
-                      </Button>
+                      <EditButton label={`Editar variante ${v.sku}`} onClick={() => setVariantForm(v)} />
                     </span>
                   </Td>
                 </tr>

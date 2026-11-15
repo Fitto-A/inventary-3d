@@ -53,6 +53,17 @@ npm test
 npm run dev
 ```
 
+Para probar todo junto (panel web + app móvil con Expo) en Windows, desde la raíz:
+
+```bash
+.\dev.cmd
+```
+
+El panel web se abre en otra ventana (http://localhost:5173) y Expo queda en esta con el QR para
+Expo Go. Al cortar Expo con Ctrl+C se cierra también el panel. Opciones: `-Web` o `-Mobile` para
+levantar uno solo, y `-Tunnel` si el celular no está en la misma red Wi-Fi. También se puede abrir
+`dev.cmd` con doble clic. Antes hay que tener `apps/web/.env.local` y `apps/mobile/.env.local`.
+
 Cuando cambie el esquema: `npm run db:push` aplica las migraciones nuevas y `npm run db:types`
 regenera los tipos de `packages/core/src/database.types.ts`.
 

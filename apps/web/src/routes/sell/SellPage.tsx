@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react';
-import { Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
+import clsx from 'clsx';
+import { ArrowRight, Minus, Plus, Printer, ShoppingCart } from 'lucide-react';
 import { createCustomer, formatMoney, registerSale, type VariantStockRow } from '@inv3d/core';
 import { CustomerField, NEW_CUSTOMER, Options, VariantPicker } from '../../components/pickers';
 import { Field, NumberInput, Notice, Select, Tabs, Textarea } from '../../components/forms';
-import { Button, Card, EmptyState, ErrorMessage, Input, PageHeader } from '../../components/ui';
+import { Button, DeleteButton, Card, EmptyState, ErrorMessage, Input, PageHeader } from '../../components/ui';
 import { today, useSaveMutation, useTable, useVariantStock } from '../../lib/data';
 import { useBusiness } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
+import { ColorList, useVariantColors } from '../../components/VariantColors';
+import { QuickProductionModal } from './QuickProductionModal';
 import { SalesHistory } from './SalesHistory';
 
 interface CartLine {
@@ -43,6 +46,7 @@ function NewSale({ onSaved }: { onSaved: () => void }) {
   const channels = useTable('sales_channels', 'sort_order');
   const payments = useTable('payment_methods', 'sort_order');
   const stock = useVariantStock();
+  const colorsOf = useVariantColors();
 
   const [lines, setLines] = useState<CartLine[]>([]);
   const [discount, setDiscount] = useState<number | null>(null);
@@ -53,11 +57,18 @@ function NewSale({ onSaved }: { onSaved: () => void }) {
   const [notes, setNotes] = useState('');
   const [freeLine, setFreeLine] = useState<{ description: string; price: number | null } | null>(null);
   const [saved, setSaved] = useState<number | null>(null);
+  /** Variante sin stock suficiente cuya producción se está registrando desde la venta. */
+  const [producing, setProducing] = useState<{ variant: VariantStockRow; missing: number } | null>(null);
 
   const subtotal = lines.reduce((s, l) => s + l.quantity * l.unitPrice, 0);
+  const units = lines.reduce((s, l) => s + l.quantity, 0);
   const total = subtotal - (discount ?? 0);
 
-  const available = useMemo(() => new Map((stock.data ?? []).map((v) => [v.variant_id, v.available])), [stock.data]);
+  // Stock al día (no el de cuando se agregó la línea): lo que hay y lo que no está reservado para pedidos.
+  const stockNow = useMemo(() => new Map((stock.data ?? []).map((v) => [v.variant_id, v])), [stock.data]);
+  const onHandOf = (l: CartLine) => (l.variant ? Math.max(stockNow.get(l.variant.variant_id)?.on_hand ?? l.variant.on_hand, 0) : Infinity);
+  // El stock no puede quedar en negativo: la base frena la venta, así que se avisa antes.
+  const short = lines.some((l) => l.quantity > onHandOf(l));
 
   const addVariant = (v: VariantStockRow) => {
     setSaved(null);
@@ -112,45 +123,127 @@ function NewSale({ onSaved }: { onSaved: () => void }) {
             Buscá un producto arriba y apretá Enter para agregarlo.
           </EmptyState>
         ) : (
-          <ul className="divide-y divide-line">
-            {lines.map((l) => {
-              const left = l.variant ? (available.get(l.variant.variant_id) ?? 0) : null;
-              return (
-                <li key={l.key} className="flex flex-wrap items-center gap-3 py-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{l.description}</p>
-                    <p className="truncate text-xs text-muted">
-                      {l.variant ? `${l.variant.sku}${l.variant.colors ? ` · ${l.variant.colors}` : ''}` : 'Línea libre'}
-                    </p>
-                    {left !== null && l.quantity > left && (
-                      <p className="text-xs font-medium text-warning">
-                        {left <= 0 ? 'No hay stock disponible' : `Quedan ${left} disponibles`}: el stock va a quedar en negativo.
+          <section aria-labelledby="cart-title">
+            <div className="mb-2.5 flex items-baseline justify-between gap-3">
+              <h2 id="cart-title" className="font-semibold">
+                Lo que vendés
+              </h2>
+              <p className="text-xs text-muted tabular-nums">
+                {units} {units === 1 ? 'unidad' : 'unidades'}
+              </p>
+            </div>
+            <ul className="space-y-2.5">
+              {lines.map((l) => {
+                const onHand = onHandOf(l);
+                const free = l.variant ? (stockNow.get(l.variant.variant_id)?.available ?? l.variant.available) : Infinity;
+                const listPrice = l.variant?.list_price ?? 0;
+                return (
+                  <li
+                    key={l.key}
+                    className={clsx('overflow-hidden rounded-xl border bg-raised', l.quantity > onHand ? 'border-danger/50' : 'border-line')}
+                  >
+                    <div className="flex items-start gap-4 px-4 py-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-semibold">{l.description}</p>
+                        {l.variant && <ColorList colors={colorsOf(l.variant.variant_id)} className="mt-0.5 text-sm text-muted" />}
+                        <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted">
+                          {l.variant ? (
+                            <>
+                              <span className="rounded-md bg-surface px-1.5 py-0.5 font-medium tracking-wide text-ink ring-1 ring-line">
+                                {l.variant.sku}
+                              </span>
+                              {l.quantity <= onHand && (
+                                <span className="inline-flex items-center gap-1 tabular-nums">
+                                  Stock {onHand}
+                                  <ArrowRight className="size-3" aria-label="pasa a" />
+                                  <span className="font-semibold text-ink">{onHand - l.quantity}</span>
+                                </span>
+                              )}
+                            </>
+                          ) : (
+                            <span className="rounded-md bg-accent-soft px-1.5 py-0.5 font-medium text-accent-text">Fuera del catálogo</span>
+                          )}
+                        </p>
+                        {l.quantity > onHand ? (
+                          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                            <p className="text-xs font-medium text-danger">
+                              {onHand === 0 ? 'No hay stock.' : `Hay ${onHand} en stock.`} Faltan {l.quantity - onHand}.
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => l.variant && setProducing({ variant: stockNow.get(l.variant.variant_id) ?? l.variant, missing: l.quantity - onHand })}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-surface px-2.5 py-1 text-xs font-semibold text-brand-700 ring-1 ring-line transition-colors hover:bg-brand-50 hover:ring-brand-200"
+                            >
+                              <Printer className="size-3.5" />
+                              Registrar producción
+                            </button>
+                          </div>
+                        ) : (
+                          l.quantity > free && (
+                            <p className="mt-1.5 text-xs font-medium text-warning">
+                              {free <= 0 ? 'Todo el stock está' : `Solo ${free} sin reservar: el resto está`} reservado para pedidos.
+                            </p>
+                          )
+                        )}
+                      </div>
+                      <DeleteButton label={`Quitar ${l.description}`} className="-mr-1 p-2" onClick={() => setLines((p) => p.filter((x) => x.key !== l.key))} />
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line px-4 py-2.5">
+                      <div className="flex items-center gap-2 text-sm font-medium">
+                        <span id={`${l.key}-qty`}>Cantidad</span>
+                        <div role="group" aria-labelledby={`${l.key}-qty`} className="flex items-center rounded-[10px] border border-line bg-surface">
+                          <button
+                            type="button"
+                            aria-label="Restar"
+                            disabled={l.quantity <= 1}
+                            onClick={() => update(l.key, { quantity: Math.max(1, l.quantity - 1) })}
+                            className="rounded-l-[10px] p-2 text-muted hover:bg-raised hover:text-ink disabled:opacity-40"
+                          >
+                            <Minus className="size-3.5" />
+                          </button>
+                          <span className="w-8 text-center font-semibold tabular-nums" aria-live="polite">
+                            {l.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label="Sumar"
+                            title={l.quantity >= onHand ? 'No hay más en stock' : undefined}
+                            disabled={l.quantity >= onHand}
+                            onClick={() => update(l.key, { quantity: l.quantity + 1 })}
+                            className="rounded-r-[10px] p-2 text-muted hover:bg-raised hover:text-ink disabled:opacity-40"
+                          >
+                            <Plus className="size-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <label className="flex items-center gap-2 text-sm font-medium">
+                        Precio
+                        <span className="block w-28">
+                          <NumberInput value={l.unitPrice} min={0} onChange={(v) => update(l.key, { unitPrice: v ?? 0 })} />
+                        </span>
+                      </label>
+                      {l.variant && l.unitPrice !== listPrice && (
+                        <button
+                          type="button"
+                          onClick={() => update(l.key, { unitPrice: listPrice })}
+                          className="text-xs font-medium text-accent-text underline-offset-2 hover:underline"
+                        >
+                          Volver a lista ({money(listPrice)})
+                        </button>
+                      )}
+
+                      <p className="ml-auto text-right">
+                        <span className="sr-only">Subtotal de la línea: </span>
+                        <span className="font-semibold tabular-nums">{money(l.quantity * l.unitPrice)}</span>
                       </p>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Button variant="ghost" className="px-2" aria-label="Restar" onClick={() => update(l.key, { quantity: Math.max(1, l.quantity - 1) })}>
-                      <Minus className="size-4" />
-                    </Button>
-                    <span className="w-8 text-center text-sm font-semibold tabular-nums">{l.quantity}</span>
-                    <Button variant="ghost" className="px-2" aria-label="Sumar" onClick={() => update(l.key, { quantity: l.quantity + 1 })}>
-                      <Plus className="size-4" />
-                    </Button>
-                  </div>
-                  <div className="w-28">
-                    <NumberInput aria-label="Precio unitario" value={l.unitPrice} min={0} onChange={(v) => update(l.key, { unitPrice: v ?? 0 })} />
-                    {l.variant && l.unitPrice !== (l.variant.list_price ?? 0) && (
-                      <p className="mt-0.5 text-right text-xs text-muted">Lista {money(l.variant.list_price ?? 0)}</p>
-                    )}
-                  </div>
-                  <p className="w-24 text-right text-sm font-semibold tabular-nums">{money(l.quantity * l.unitPrice)}</p>
-                  <Button variant="ghost" className="px-2" aria-label="Quitar" onClick={() => setLines((p) => p.filter((x) => x.key !== l.key))}>
-                    <Trash2 className="size-4" />
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         )}
 
         <div className="mt-4 border-t border-line pt-4">
@@ -181,7 +274,7 @@ function NewSale({ onSaved }: { onSaved: () => void }) {
               </Button>
             </div>
           ) : (
-            <Button variant="ghost" onClick={() => setFreeLine({ description: '', price: null })}>
+            <Button variant="outline" onClick={() => setFreeLine({ description: '', price: null })}>
               <Plus className="size-4" />
               Agregar algo que no está en el catálogo
             </Button>
@@ -230,13 +323,16 @@ function NewSale({ onSaved }: { onSaved: () => void }) {
         </dl>
 
         {total < 0 && <ErrorMessage error="El descuento supera el subtotal." />}
+        {short && <ErrorMessage error="Hay productos sin stock suficiente en el carrito. Registrá su producción, bajá la cantidad o quitalos para registrar la venta." />}
         <ErrorMessage error={save.error} />
         {saved !== null && <Notice>Venta #{saved} registrada.</Notice>}
 
-        <Button className="w-full py-3" disabled={lines.length === 0 || total < 0 || save.isPending} onClick={() => save.mutate(undefined)}>
+        <Button className="w-full py-3" disabled={lines.length === 0 || total < 0 || short} loading={save.isPending} onClick={() => save.mutate(undefined)}>
           {save.isPending ? 'Guardando…' : `Registrar venta · ${money(Math.max(total, 0))}`}
         </Button>
       </Card>
+
+      <QuickProductionModal variant={producing?.variant ?? null} missing={producing?.missing ?? 0} onClose={() => setProducing(null)} />
     </div>
   );
 }

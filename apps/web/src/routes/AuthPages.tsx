@@ -85,7 +85,7 @@ export function LoginPage() {
         />
         <ErrorMessage error={auth.error} />
         {notice && <p className="rounded-lg bg-success-soft px-3 py-2 text-sm text-success">{notice}</p>}
-        <Button type="submit" className="w-full" disabled={auth.isPending}>
+        <Button type="submit" className="w-full" loading={auth.isPending}>
           {mode === 'signin' ? 'Ingresar' : 'Crear cuenta'}
         </Button>
       </form>
@@ -128,7 +128,7 @@ export function OnboardingPage() {
       >
         <Input label="Nombre del emprendimiento" placeholder="Ej.: Figuras 3D" required value={name} onChange={(e) => setName(e.target.value)} />
         <ErrorMessage error={create.error} />
-        <Button type="submit" className="w-full" disabled={create.isPending || !name.trim()}>
+        <Button type="submit" className="w-full" disabled={!name.trim()} loading={create.isPending}>
           <Store className="size-4" />
           Crear negocio
         </Button>

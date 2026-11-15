@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { formatMinutes, formatMoney, recipeCost, type Tables } from '@inv3d/core';
 import { Checkbox, DurationInput, Field, Modal, NumberInput, Select, Textarea } from '../../components/forms';
 import { Options } from '../../components/pickers';
-import { Button, ErrorMessage, Input } from '../../components/ui';
+import { Button, DeleteButton, ErrorMessage, Input } from '../../components/ui';
 import { friendlyError, useSaveMutation, useSettings, useTable, useView } from '../../lib/data';
 import { useBusiness } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
@@ -12,6 +12,14 @@ interface MaterialLine {
   material_id: string;
   grams: number;
   waste_grams: number;
+}
+interface PlateItem {
+  material_id: string;
+  grams: number;
+}
+interface PlateLine {
+  minutes: number;
+  items: PlateItem[];
 }
 interface SupplyLine {
   supply_id: string;
@@ -77,6 +85,31 @@ export function RecipeForm({
   const supplyLines: SupplyLine[] =
     sups ?? (recipe ? (recipeSupplies.data ?? []).filter((s) => s.recipe_id === recipe.id).map(({ supply_id, quantity }) => ({ supply_id, quantity })) : []);
 
+  const firstMaterialId = materials.data?.[0]?.id ?? '';
+  const newPlate = (): PlateLine => ({ minutes: 60, items: [{ material_id: firstMaterialId, grams: 0 }] });
+  const [showPlates, setShowPlates] = useState(false);
+  const [plates, setPlates] = useState<PlateLine[]>(() => [
+    { minutes: 60, items: [{ material_id: '', grams: 0 }] },
+    { minutes: 60, items: [{ material_id: '', grams: 0 }] },
+  ]);
+  const [platesUnits, setPlatesUnits] = useState<number | null>(1);
+  const withMaterial = (items: PlateItem[]) => items.map((i) => ({ ...i, material_id: i.material_id || firstMaterialId }));
+  const platesTotals = useMemo(() => {
+    const minutes = plates.reduce((s, p) => s + p.minutes, 0);
+    const grams = plates.reduce((s, p) => s + p.items.reduce((a, i) => a + i.grams, 0), 0);
+    return { minutes, grams, valid: minutes > 0 && grams > 0 && !!platesUnits && platesUnits > 0 && !!firstMaterialId };
+  }, [plates, platesUnits, firstMaterialId]);
+
+  function applyPlates() {
+    const units = platesUnits ?? 1;
+    const grams = new Map<string, number>();
+    for (const p of plates) for (const i of withMaterial(p.items)) if (i.grams > 0) grams.set(i.material_id, (grams.get(i.material_id) ?? 0) + i.grams);
+    const waste = new Map(materialLines.map((m) => [m.material_id, m.waste_grams]));
+    setPlateMinutes(platesTotals.minutes);
+    setUnitsPerPlate(units);
+    setMats([...grams].map(([material_id, g]) => ({ material_id, grams: g / units, waste_grams: waste.get(material_id) ?? 0 })));
+  }
+
   const breakdown = recipeCost({
     unitsPerPlate: unitsPerPlate || 1,
     plateMinutes,
@@ -92,6 +125,9 @@ export function RecipeForm({
   const save = useSaveMutation(async () => {
     if (!name.trim()) throw new Error('Poné un nombre a la receta.');
     if (!unitsPerPlate || unitsPerPlate <= 0) throw new Error('Las unidades por placa tienen que ser mayores a 0.');
+    if (!(plateMinutes > 0)) throw new Error('El tiempo de la placa tiene que ser mayor a 0.');
+    if (!materialLines.length) throw new Error('Agregá al menos un material con sus gramos.');
+    if (materialLines.some((m) => !(m.grams > 0))) throw new Error('Los gramos de cada material tienen que ser mayores a 0.');
     const values = {
       name: name.trim(),
       units_per_plate: unitsPerPlate,
@@ -139,11 +175,11 @@ export function RecipeForm({
       onClose={onClose}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" disabled={save.isPending} onClick={onClose}>
             Cancelar
           </Button>
-          <Button disabled={save.isPending} onClick={() => save.mutate(undefined)}>
-            Guardar receta
+          <Button loading={save.isPending} onClick={() => save.mutate(undefined)}>
+            {save.isPending ? 'Guardando…' : 'Guardar receta'}
           </Button>
         </>
       }
@@ -167,6 +203,85 @@ export function RecipeForm({
             </Field>
           </div>
 
+          <div className="rounded-xl border border-line p-3">
+            {!showPlates ? (
+              <button type="button" className="text-sm font-medium text-brand hover:underline" onClick={() => setShowPlates(true)}>
+                ¿El producto necesita varias placas? Calcular desde las placas
+              </button>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-sm font-medium">Calcular desde varias placas</p>
+                  <button type="button" className="text-xs text-muted hover:underline" onClick={() => setShowPlates(false)}>
+                    Cerrar
+                  </button>
+                </div>
+                {plates.map((p, pi) => (
+                  <div key={pi} className="space-y-2 rounded-lg bg-canvas p-3">
+                    <div className="flex items-end justify-between gap-2">
+                      <Field label={`Placa ${pi + 1}: tiempo`}>
+                        <DurationInput minutes={p.minutes} onChange={(v) => setPlates(plates.map((x, j) => (j === pi ? { ...x, minutes: v } : x)))} />
+                      </Field>
+                      {plates.length > 1 && <DeleteButton label="Quitar placa" className="mb-0.5 p-2" onClick={() => setPlates(plates.filter((_, j) => j !== pi))} />}
+                    </div>
+                    {p.items.map((it, ii) => (
+                      <div key={ii} className="flex items-end gap-2">
+                        <Field label="Material" className="min-w-32 flex-1">
+                          <Select
+                            value={it.material_id}
+                            onChange={(e) => setPlates(plates.map((x, j) => (j === pi ? { ...x, items: x.items.map((y, k) => (k === ii ? { ...y, material_id: e.target.value } : y)) } : x)))}
+                          >
+                            <Options items={materials.data} />
+                          </Select>
+                        </Field>
+                        <Field label="Gramos de la placa" className="w-36">
+                          <NumberInput
+                            min={0}
+                            value={it.grams}
+                            onChange={(v) => setPlates(plates.map((x, j) => (j === pi ? { ...x, items: x.items.map((y, k) => (k === ii ? { ...y, grams: v ?? 0 } : y)) } : x)))}
+                          />
+                        </Field>
+                        {p.items.length > 1 && (
+                          <DeleteButton
+                            label="Quitar material"
+                            className="mb-0.5 p-2"
+                            onClick={() => setPlates(plates.map((x, j) => (j === pi ? { ...x, items: x.items.filter((_, k) => k !== ii) } : x)))}
+                          />
+                        )}
+                      </div>
+                    ))}
+                    {materials.data && materials.data.length > 0 && (
+                      <Button
+                        variant="outline"
+                        onClick={() => setPlates(plates.map((x, j) => (j === pi ? { ...x, items: [...x.items, { material_id: materials.data[0]!.id, grams: 0 }] } : x)))}
+                      >
+                        <Plus className="size-4" />
+                        Otro material en esta placa
+                      </Button>
+                    )}
+                  </div>
+                ))}
+                <div className="flex flex-wrap items-end gap-3">
+                  <Button variant="outline" onClick={() => setPlates([...plates, newPlate()])}>
+                    <Plus className="size-4" />
+                    Otra placa
+                  </Button>
+                  <Field label="Productos terminados que rinden estas placas" className="w-64">
+                    <NumberInput min={1} value={platesUnits} onChange={setPlatesUnits} />
+                  </Field>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <p className="text-muted">
+                    Total: {formatMinutes(platesTotals.minutes)} · {platesTotals.grams.toFixed(1)} g
+                  </p>
+                  <Button disabled={!platesTotals.valid} onClick={applyPlates}>
+                    Aplicar a la receta
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+
           <div>
             <p className="mb-2 text-sm font-medium">Material por unidad</p>
             <div className="space-y-2">
@@ -183,14 +298,12 @@ export function RecipeForm({
                   <Field label="Merma (g)" className="w-28">
                     <NumberInput min={0} value={m.waste_grams} onChange={(v) => setMats(materialLines.map((x, j) => (j === i ? { ...x, waste_grams: v ?? 0 } : x)))} />
                   </Field>
-                  <Button variant="ghost" className="mb-0.5 px-2" aria-label="Quitar material" onClick={() => setMats(materialLines.filter((_, j) => j !== i))}>
-                    <Trash2 className="size-4" />
-                  </Button>
+                  <DeleteButton label="Quitar material" className="mb-0.5 p-2" onClick={() => setMats(materialLines.filter((_, j) => j !== i))} />
                 </div>
               ))}
             </div>
             {materials.data && materials.data.length > 0 && (
-              <Button variant="ghost" className="mt-1" onClick={() => setMats([...materialLines, { material_id: materials.data[0]!.id, grams: 0, waste_grams: 0 }])}>
+              <Button variant="outline" className="mt-1" onClick={() => setMats([...materialLines, { material_id: materials.data[0]!.id, grams: 0, waste_grams: 0 }])}>
                 <Plus className="size-4" />
                 Otro material
               </Button>
@@ -210,15 +323,13 @@ export function RecipeForm({
                   <Field label="Cantidad" className="w-28">
                     <NumberInput min={0} value={s.quantity} onChange={(v) => setSups(supplyLines.map((x, j) => (j === i ? { ...x, quantity: v ?? 1 } : x)))} />
                   </Field>
-                  <Button variant="ghost" className="mb-0.5 px-2" aria-label="Quitar insumo" onClick={() => setSups(supplyLines.filter((_, j) => j !== i))}>
-                    <Trash2 className="size-4" />
-                  </Button>
+                  <DeleteButton label="Quitar insumo" className="mb-0.5 p-2" onClick={() => setSups(supplyLines.filter((_, j) => j !== i))} />
                 </div>
               ))}
             </div>
             {supplies.data && supplies.data.length > 0 ? (
               <Button
-                variant="ghost"
+                variant="outline"
                 className="mt-1"
                 onClick={() => setSups([...supplyLines, { supply_id: supplies.data.find((x) => !supplyLines.some((s) => s.supply_id === x.id))?.id ?? supplies.data[0]!.id, quantity: 1 }])}
               >

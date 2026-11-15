@@ -332,7 +332,7 @@ export function CombinationPicker({ onPick, actionLabel = 'Agregar' }: { onPick:
             )}
           </p>
           <Button
-            variant="secondary"
+            variant="outline"
             disabled={!choice}
             onClick={() => {
               if (!choice) return;

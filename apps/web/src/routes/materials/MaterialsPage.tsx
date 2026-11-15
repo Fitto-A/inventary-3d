@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Pencil, Plus, Star } from 'lucide-react';
+import { Plus, Star } from 'lucide-react';
 import clsx from 'clsx';
 import { formatMoney, formatNumber, printerHourlyCost, type Tables } from '@inv3d/core';
 import { ListEditor } from '../../components/ListEditor';
 import { Checkbox, Field, Modal, NumberInput, Select, TableShell, Tabs, Td, Textarea, Th } from '../../components/forms';
 import { Options } from '../../components/pickers';
-import { Button, Card, CardHeader, ErrorMessage, Input, PageHeader } from '../../components/ui';
+import { Button, EditButton, Card, CardHeader, ErrorMessage, Input, PageHeader } from '../../components/ui';
 import { friendlyError, tableApi, today, useSaveMutation, useSettings, useTable, useView } from '../../lib/data';
 import { useBusiness } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
@@ -58,7 +58,9 @@ function FilamentTab() {
   const [showFinished, setShowFinished] = useState(false);
 
   const toggle = useSaveMutation((lot: Tables<'material_lots'>) => tableApi('material_lots', business.id).update(lot.id, { in_stock: !lot.in_stock }));
+  const brands = useTable('filament_brands', 'name');
   const materialName = new Map((materials.data ?? []).map((m) => [m.id, m.name]));
+  const brandName = new Map((brands.data ?? []).map((b) => [b.id, b.name]));
   const sorted = [...(lots.data ?? [])].reverse().filter((l) => showFinished || l.in_stock);
 
   return (
@@ -113,7 +115,7 @@ function FilamentTab() {
             <tr key={l.id} className={clsx(!l.in_stock && 'text-muted')}>
               <Td>{formatDay(l.purchased_on, business.locale)}</Td>
               <Td>{materialName.get(l.material_id)}</Td>
-              <Td>{l.brand ?? '—'}</Td>
+              <Td>{(l.brand_id && brandName.get(l.brand_id)) || '—'}</Td>
               <Td>{l.color_name ?? '—'}</Td>
               <Td align="right">{formatNumber(l.quantity)}</Td>
               <Td align="right">{formatMoney(l.price, business)}</Td>
@@ -133,9 +135,7 @@ function FilamentTab() {
                 </button>
               </Td>
               <Td align="right">
-                <Button variant="ghost" className="px-2 py-1" aria-label="Editar" onClick={() => setLotForm(l)}>
-                  <Pencil className="size-4" />
-                </Button>
+                <EditButton label="Editar rollo" onClick={() => setLotForm(l)} />
               </Td>
             </tr>
           ))}
@@ -153,17 +153,41 @@ function FilamentTab() {
         ]}
       />
 
-      {lotForm && <LotForm lot={lotForm === 'new' ? null : lotForm} materials={materials.data ?? []} onClose={() => setLotForm(null)} />}
+      <ListEditor
+        table="filament_brands"
+        title="Marcas de filamento"
+        description="Las que se eligen al cargar un rollo. Una marca que ya usa algún rollo no se puede borrar: desactivala para que no aparezca más."
+        order="name"
+        defaults={{ active: true }}
+        columns={[
+          { key: 'name', label: 'Nombre', type: 'text', required: true, hint: 'Filar, Bambu Lab, Hellbot…' },
+          { key: 'active', label: 'Activa', type: 'boolean' },
+        ]}
+      />
+
+      {lotForm && (
+        <LotForm lot={lotForm === 'new' ? null : lotForm} materials={materials.data ?? []} brands={brands.data ?? []} onClose={() => setLotForm(null)} />
+      )}
     </div>
   );
 }
 
-function LotForm({ lot, materials, onClose }: { lot: Tables<'material_lots'> | null; materials: Tables<'materials'>[]; onClose: () => void }) {
+function LotForm({
+  lot,
+  materials,
+  brands,
+  onClose,
+}: {
+  lot: Tables<'material_lots'> | null;
+  materials: Tables<'materials'>[];
+  brands: Tables<'filament_brands'>[];
+  onClose: () => void;
+}) {
   const business = useBusiness();
   const [v, setV] = useState({
     material_id: lot?.material_id ?? materials[0]?.id ?? '',
     purchased_on: lot?.purchased_on ?? today(),
-    brand: lot?.brand ?? '',
+    brand_id: lot?.brand_id ?? '',
     supplier: lot?.supplier ?? '',
     color_name: lot?.color_name ?? '',
     quantity: lot?.quantity ?? 1000,
@@ -176,7 +200,7 @@ function LotForm({ lot, materials, onClose }: { lot: Tables<'material_lots'> | n
   const save = useSaveMutation(async () => {
     if (!v.material_id) throw new Error('Elegí el material.');
     if (v.price == null) throw new Error('Cargá el precio.');
-    const values = { ...v, price: v.price, brand: v.brand || null, supplier: v.supplier || null, color_name: v.color_name || null, notes: v.notes || null };
+    const values = { ...v, price: v.price, brand_id: v.brand_id || null, supplier: v.supplier || null, color_name: v.color_name || null, notes: v.notes || null };
     const api = tableApi('material_lots', business.id);
     if (lot) await api.update(lot.id, values);
     else await api.insert(values);
@@ -192,7 +216,7 @@ function LotForm({ lot, materials, onClose }: { lot: Tables<'material_lots'> | n
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
-          <Button disabled={save.isPending} onClick={() => save.mutate(undefined)}>
+          <Button loading={save.isPending} onClick={() => save.mutate(undefined)}>
             Guardar
           </Button>
         </>
@@ -207,8 +231,21 @@ function LotForm({ lot, materials, onClose }: { lot: Tables<'material_lots'> | n
         <Field label="Fecha de compra">
           <Input type="date" value={v.purchased_on} onChange={(e) => setV({ ...v, purchased_on: e.target.value })} />
         </Field>
-        <Field label="Marca">
-          <Input value={v.brand} onChange={(e) => setV({ ...v, brand: e.target.value })} />
+        <Field
+          label="Marca"
+          hint={brands.some((b) => b.active) ? undefined : 'Cargá las marcas en "Marcas de filamento", debajo de los rollos.'}
+        >
+          <Select value={v.brand_id} onChange={(e) => setV({ ...v, brand_id: e.target.value })}>
+            <option value="">Sin marca</option>
+            {/* Una marca desactivada sigue apareciendo si es la que ya tiene este rollo. */}
+            {brands
+              .filter((b) => b.active || b.id === lot?.brand_id)
+              .map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+          </Select>
         </Field>
         <Field label="Color">
           <Input value={v.color_name} onChange={(e) => setV({ ...v, color_name: e.target.value })} />
@@ -276,9 +313,7 @@ function PrintersTab() {
                   </p>
                   <p className="text-xs text-muted">{p.technology === 'resin' ? 'Resina' : 'FDM'}</p>
                 </div>
-                <Button variant="ghost" className="px-2 py-1" aria-label="Editar" onClick={() => setEditing(p)}>
-                  <Pencil className="size-4" />
-                </Button>
+                <EditButton label={`Editar ${p.name}`} onClick={() => setEditing(p)} />
               </div>
               <p className="mt-3 font-display text-[1.65rem] leading-tight font-bold tabular-nums">
                 {money(c?.hourly_cost)}
@@ -383,7 +418,7 @@ function PrinterForm({ printer, kwhPrice, onClose }: { printer: Tables<'printers
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
-          <Button disabled={save.isPending} onClick={() => save.mutate(undefined)}>
+          <Button loading={save.isPending} onClick={() => save.mutate(undefined)}>
             Guardar
           </Button>
         </>

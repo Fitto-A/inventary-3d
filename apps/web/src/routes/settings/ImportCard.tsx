@@ -141,7 +141,7 @@ export function ImportCard() {
             )}
 
             <ErrorMessage error={save.error} />
-            <Button onClick={() => save.mutate(parsed)} disabled={save.isPending}>
+            <Button onClick={() => save.mutate(parsed)} loading={save.isPending}>
               {save.isPending ? 'Importando…' : `Importar a ${business.name}`}
             </Button>
           </>

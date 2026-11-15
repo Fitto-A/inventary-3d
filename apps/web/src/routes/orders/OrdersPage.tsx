@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, CalendarClock, ClipboardList, PackageCheck, Pencil, Plus } from 'lucide-react';
+import { ArrowRight, CalendarClock, ClipboardList, PackageCheck, Plus } from 'lucide-react';
 import clsx from 'clsx';
 import {
   ORDER_STATUS,
@@ -14,7 +14,8 @@ import {
 } from '@inv3d/core';
 import { Field, Modal, Select, Tabs } from '../../components/forms';
 import { Options } from '../../components/pickers';
-import { Button, Card, EmptyState, ErrorMessage, PageHeader } from '../../components/ui';
+import { ColorList, useVariantColors } from '../../components/VariantColors';
+import { Button, EditButton, Card, EmptyState, ErrorMessage, PageHeader } from '../../components/ui';
 import { useSaveMutation, useTable, useVariantStock } from '../../lib/data';
 import { DUE_TONE_CLASS, dueLabel } from '../../lib/dates';
 import { useBusiness } from '../../lib/session';
@@ -165,6 +166,7 @@ function OrderCard({
   onStatus: (s: Exclude<OrderStatus, 'delivered'>) => void;
 }) {
   const business = useBusiness();
+  const colorsOf = useVariantColors();
   const open = OPEN.includes(order.status);
   const due = open && order.due_on ? dueLabel(order.due_on) : null;
   const next = NEXT_STEP[order.status];
@@ -175,7 +177,7 @@ function OrderCard({
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate font-semibold">
-            <span className="text-muted">#{order.number}</span> {order.customers?.name ?? 'Sin cliente'}
+            <span className="text-accent-text">#{order.number}</span> {order.customers?.name ?? 'Sin cliente'}
           </p>
           <p className="text-xs text-muted">Pedido el {formatDay(order.ordered_on, business.locale)}</p>
         </div>
@@ -184,9 +186,7 @@ function OrderCard({
             <span className={clsx('rounded-full px-2 py-0.5 text-xs font-semibold', STATUS_STYLE[order.status])}>{ORDER_STATUS[order.status].label}</span>
           )}
           {order.status !== 'delivered' && (
-            <Button variant="ghost" className="p-1.5" aria-label="Editar pedido" title="Editar pedido" onClick={onEdit}>
-              <Pencil className="size-4" />
-            </Button>
+            <EditButton label={`Editar pedido #${order.number}`} onClick={onEdit} />
           )}
         </div>
       </div>
@@ -209,8 +209,10 @@ function OrderCard({
           const v = i.variant_id ? variants.get(i.variant_id) : undefined;
           return (
             <li key={i.id} className="flex justify-between gap-2">
-              <span className="min-w-0 truncate">
-                <span className="font-semibold tabular-nums">{i.quantity}×</span> {v ? `${v.product_name}${v.colors ? ` (${v.colors})` : ''}` : i.description}
+              <span className="flex min-w-0 items-center gap-1.5">
+                <span className="font-semibold tabular-nums">{i.quantity}×</span>
+                <ColorList colors={colorsOf(i.variant_id)} compact />
+                <span className="truncate">{v ? v.product_name : i.description}</span>
               </span>
               {open && v && v.to_print > 0 && (
                 <span className="shrink-0 rounded-full bg-brand-50 px-1.5 text-xs font-semibold text-brand-700">imprimir {v.to_print}</span>
@@ -293,7 +295,7 @@ function DeliverModal({ order, total, onClose }: { order: OrderWithItems; total:
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
-          <Button disabled={deliver.isPending} onClick={() => deliver.mutate(undefined)}>
+          <Button loading={deliver.isPending} onClick={() => deliver.mutate(undefined)}>
             Registrar venta y entregar
           </Button>
         </>

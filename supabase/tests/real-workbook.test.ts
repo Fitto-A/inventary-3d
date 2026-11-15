@@ -45,6 +45,19 @@ describe.skipIf(!existsSync(workbookPath))('importación de la planilla real', (
     expect(counts.variants).toBeGreaterThanOrEqual(39);
   });
 
+  it('las marcas de los rollos pasan a la lista de marcas, sin repetirse', async () => {
+    const row = await q<{ lots_linked: number; brands: number; distinct_names: number }>(
+      `select count(*) filter (where l.brand_id is not null)::int as lots_linked,
+              (select count(*)::int from filament_brands b where b.business_id = $1) as brands,
+              (select count(distinct lower(name))::int from filament_brands b where b.business_id = $1) as distinct_names
+         from material_lots l where l.business_id = $1`,
+    );
+    const expected = new Set(parsed.payload.material_lots.map((l) => l.brand?.trim().toLowerCase()).filter(Boolean));
+    expect(row.brands).toBe(expected.size);
+    expect(row.distinct_names).toBe(row.brands);
+    expect(row.lots_linked).toBe(parsed.payload.material_lots.filter((l) => l.brand?.trim()).length);
+  });
+
   it('ventas: facturado, operaciones, unidades y descuentos iguales a RESUMEN', async () => {
     const row = await q<{ revenue: string; operations: number; units: number; discounts: string; gross_profit: string }>(
       'select sum(revenue) as revenue, sum(operations)::int as operations, sum(units)::int as units, sum(discounts) as discounts, sum(gross_profit) as gross_profit from sales_monthly where business_id = $1',

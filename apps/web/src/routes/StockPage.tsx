@@ -4,6 +4,7 @@ import { Boxes, Search } from 'lucide-react';
 import clsx from 'clsx';
 import { STOCK_STATUS_LABELS, formatMoney, listVariantStock, type StockStatus, type VariantStockRow } from '@inv3d/core';
 import { Button, Card, EmptyState, ErrorMessage, Input, PageHeader, StockBadge } from '../components/ui';
+import { ColorList, useVariantColors } from '../components/VariantColors';
 import { StockAdjustModal } from './StockAdjustModal';
 import { useBusiness } from '../lib/session';
 import { supabase } from '../lib/supabase';
@@ -19,6 +20,7 @@ export function StockPage() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<StockStatus | 'all'>('all');
   const [adjusting, setAdjusting] = useState<VariantStockRow | null>(null);
+  const colorsOf = useVariantColors();
 
   const stock = useQuery({
     queryKey: ['variant_stock', business.id],
@@ -99,7 +101,12 @@ export function StockPage() {
                       <p className="font-medium">{v.product_name}</p>
                       <p className="text-xs text-muted">{v.colors ?? 'Sin color'}</p>
                     </td>
-                    <td className="px-3 py-3 text-xs tracking-wide">{v.sku}</td>
+                    <td className="px-3 py-3 text-xs tracking-wide">
+                      <span className="inline-flex items-center gap-2">
+                        <ColorList colors={colorsOf(v.variant_id)} compact />
+                        {v.sku}
+                      </span>
+                    </td>
                     <td className="px-3 py-3 text-right font-semibold tabular-nums">{v.on_hand}</td>
                     <td className="px-3 py-3 text-right tabular-nums text-muted">{v.reserved || '—'}</td>
                     <td className="px-3 py-3 text-right tabular-nums text-muted">{v.low_stock_threshold || 'A pedido'}</td>

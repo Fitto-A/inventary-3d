@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import clsx from 'clsx';
 import { formatMoney, formatNumber, type Database, type Tables } from '@inv3d/core';
 import { tableApi, useSaveMutation, useTable } from '../lib/data';
 import { useBusiness } from '../lib/session';
 import { ColorSwatch } from '../routes/catalog/VariantForm';
-import { Checkbox, Field, Modal, NumberInput, TableShell, Td, Th } from './forms';
-import { Button, Card, ErrorMessage, Input } from './ui';
+import { Checkbox, Field, Modal, NumberInput, TableShell, Td, Th, useConfirm } from './forms';
+import { Button, DeleteButton, EditButton, Card, ErrorMessage, Input } from './ui';
 
 type TableName = keyof Database['public']['Tables'];
 
@@ -51,6 +51,7 @@ export function ListEditor<T extends TableName>({
   const api = tableApi(table, business.id);
 
   const remove = useSaveMutation((id: string) => api.remove(id));
+  const { confirm, dialog } = useConfirm();
   const rows = (list.data ?? []) as unknown as Row[];
   const visibleColumns = columns.filter((c) => !c.formOnly);
 
@@ -61,7 +62,7 @@ export function ListEditor<T extends TableName>({
           <h2 className="font-semibold">{title}</h2>
           {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
         </div>
-        <Button variant="secondary" onClick={() => setEditing('new')}>
+        <Button variant="outline" onClick={() => setEditing('new')}>
           <Plus className="size-4" />
           Agregar
         </Button>
@@ -91,18 +92,12 @@ export function ListEditor<T extends TableName>({
               ))}
               <Td align="right">
                 <span className="flex justify-end gap-1">
-                  <Button variant="ghost" className="px-2 py-1" aria-label="Editar" onClick={() => setEditing(row)}>
-                    <Pencil className="size-4" />
-                  </Button>
+                  <EditButton label={`Editar ${String(row.name ?? '')}`} onClick={() => setEditing(row)} />
                   {canDelete && (
-                    <Button
-                      variant="ghost"
-                      className="px-2 py-1"
-                      aria-label="Borrar"
-                      onClick={() => window.confirm(`¿Borrar "${String(row.name ?? '')}"?`) && remove.mutate(row.id)}
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
+                    <DeleteButton
+                      label={`Borrar ${String(row.name ?? '')}`}
+                      onClick={() => confirm({ title: `¿Borrar "${String(row.name ?? '')}"?`, onConfirm: () => remove.mutate(row.id) })}
+                    />
                   )}
                 </span>
               </Td>
@@ -128,6 +123,7 @@ export function ListEditor<T extends TableName>({
           }}
         />
       )}
+      {dialog}
     </Card>
   );
 }
@@ -203,7 +199,7 @@ function RowForm({
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
-          <Button disabled={save.isPending} onClick={() => save.mutate(undefined)}>
+          <Button loading={save.isPending} onClick={() => save.mutate(undefined)}>
             Guardar
           </Button>
         </>

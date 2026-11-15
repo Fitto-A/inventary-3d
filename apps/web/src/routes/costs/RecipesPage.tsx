@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { ArrowLeft, Pencil, Plus, Star, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Plus, Star } from 'lucide-react';
 import clsx from 'clsx';
 import { formatMinutes, formatMoney, formatPercent, type Tables } from '@inv3d/core';
-import { Button, Card, CostSplitBar, EmptyState, ErrorMessage, LegendSwatch, MarginPill, PageHeader, costSplit } from '../../components/ui';
+import { Button, DeleteButton, EditButton, Card, CostSplitBar, EmptyState, ErrorMessage, LegendSwatch, MarginPill, PageHeader, costSplit } from '../../components/ui';
+import { useConfirm } from '../../components/forms';
 import { friendlyError, useSaveMutation, useTable, useView } from '../../lib/data';
 import { useBusiness } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
@@ -17,6 +18,7 @@ export function RecipesPage() {
   const recipeCosts = useView('recipe_costs');
   const productCosts = useView('product_costs');
   const [editing, setEditing] = useState<Tables<'recipes'> | 'new' | null>(null);
+  const { confirm, dialog } = useConfirm();
   const money = (v: number | null | undefined) => formatMoney(v, business);
 
   const product = products.data?.find((p) => p.id === productId);
@@ -42,10 +44,16 @@ export function RecipesPage() {
 
   return (
     <>
-      <Link to="/costos" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
-        <ArrowLeft className="size-4" />
-        Costos
-      </Link>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <Link to="/costos" className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
+          <ArrowLeft className="size-4" />
+          Costos
+        </Link>
+        <Link to={`/catalogo/${product.id}`} className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
+          Catálogo
+          <ArrowRight className="size-4" />
+        </Link>
+      </div>
       <PageHeader
         title={product.name}
         description={`Precio ${money(product.list_price)} · costo ${money(current?.unit_cost)} · margen ${formatPercent(current?.margin)}`}
@@ -86,17 +94,17 @@ export function RecipesPage() {
                         <Star className="size-4" />
                       </Button>
                     )}
-                    <Button variant="ghost" className="px-2 py-1" aria-label="Editar" onClick={() => setEditing(r)}>
-                      <Pencil className="size-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      className="px-2 py-1"
-                      aria-label="Borrar"
-                      onClick={() => window.confirm(`¿Borrar la receta "${r.name}"?`) && remove.mutate(r)}
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
+                    <EditButton label={`Editar receta ${r.name}`} onClick={() => setEditing(r)} />
+                    <DeleteButton
+                      label={`Borrar receta ${r.name}`}
+                      onClick={() =>
+                        confirm({
+                          title: `¿Borrar la receta "${r.name}"?`,
+                          message: 'Se borra también su detalle de materiales e insumos. No se puede deshacer.',
+                          onConfirm: () => remove.mutate(r),
+                        })
+                      }
+                    />
                   </div>
                 </div>
                 {c && <CostSplitBar split={costSplit(c)} price={product.list_price} className="mt-4" />}
@@ -121,6 +129,7 @@ export function RecipesPage() {
       )}
 
       {editing && <RecipeForm product={product} recipe={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
+      {dialog}
     </>
   );
 }

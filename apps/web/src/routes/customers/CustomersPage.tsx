@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AtSign, Mail, MessageCircle, Pencil, Plus, Users } from 'lucide-react';
+import { AtSign, Mail, MessageCircle, Plus, Users } from 'lucide-react';
 import clsx from 'clsx';
 import { ORDER_STATUS, formatMoney, normalizeText, type Database } from '@inv3d/core';
-import { Field, Modal, TableShell, Td, Textarea, Th } from '../../components/forms';
-import { Button, Card, EmptyState, ErrorMessage, FilterChip, Input, PageHeader, SearchInput } from '../../components/ui';
+import { Field, Modal, TableShell, Td, Textarea, Th, useConfirm } from '../../components/forms';
+import { Button, EditButton, Card, EmptyState, ErrorMessage, FilterChip, Input, PageHeader, SearchInput } from '../../components/ui';
 import { friendlyError, tableApi, useSaveMutation, useView } from '../../lib/data';
 import { daysAgo, sinceLabel } from '../../lib/dates';
 import { useBusiness } from '../../lib/session';
@@ -106,17 +106,13 @@ export function CustomersPage() {
                   )}
                 </Td>
                 <Td align="right">
-                  <Button
-                    variant="ghost"
-                    className="px-2 py-1"
-                    aria-label="Editar"
+                  <EditButton
+                    label={`Editar ${c.name}`}
                     onClick={(e) => {
                       e.stopPropagation();
                       setEditing(c);
                     }}
-                  >
-                    <Pencil className="size-4" />
-                  </Button>
+                  />
                 </Td>
               </tr>
             ))}
@@ -178,6 +174,7 @@ function CustomerForm({ customer, onClose }: { customer: CustomerRow | null; onC
     else await api.insert(values);
   }, onClose);
   const remove = useSaveMutation(() => api.remove(customer!.customer_id!), onClose);
+  const { confirm, dialog } = useConfirm();
 
   return (
     <Modal
@@ -190,7 +187,12 @@ function CustomerForm({ customer, onClose }: { customer: CustomerRow | null; onC
             <Button
               variant="ghost"
               className="mr-auto text-danger hover:bg-danger-soft hover:text-danger"
-              onClick={() => window.confirm(`¿Borrar a ${customer.name}?`) && remove.mutate(undefined)}
+              onClick={() =>
+                confirm({
+                  title: `¿Borrar a ${customer.name}?`,
+                  onConfirm: () => remove.mutate(undefined),
+                })
+              }
             >
               Borrar
             </Button>
@@ -198,7 +200,7 @@ function CustomerForm({ customer, onClose }: { customer: CustomerRow | null; onC
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
-          <Button disabled={save.isPending} onClick={() => save.mutate(undefined)}>
+          <Button loading={save.isPending} onClick={() => save.mutate(undefined)}>
             Guardar
           </Button>
         </>
@@ -224,6 +226,7 @@ function CustomerForm({ customer, onClose }: { customer: CustomerRow | null; onC
           <ErrorMessage error={save.error ?? (remove.error ? new Error(friendlyError((remove.error as Error).message)) : null)} />
         </div>
       </div>
+      {dialog}
     </Modal>
   );
 }

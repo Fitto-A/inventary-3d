@@ -193,6 +193,35 @@ export type Database = {
           },
         ]
       }
+      filament_brands: {
+        Row: {
+          active: boolean
+          business_id: string
+          id: string
+          name: string
+        }
+        Insert: {
+          active?: boolean
+          business_id: string
+          id?: string
+          name: string
+        }
+        Update: {
+          active?: boolean
+          business_id?: string
+          id?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "filament_brands_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       legacy_totals: {
         Row: {
           business_id: string
@@ -265,7 +294,7 @@ export type Database = {
       }
       material_lots: {
         Row: {
-          brand: string | null
+          brand_id: string | null
           business_id: string
           color_name: string | null
           created_at: string
@@ -280,7 +309,7 @@ export type Database = {
           supplier: string | null
         }
         Insert: {
-          brand?: string | null
+          brand_id?: string | null
           business_id: string
           color_name?: string | null
           created_at?: string
@@ -295,7 +324,7 @@ export type Database = {
           supplier?: string | null
         }
         Update: {
-          brand?: string | null
+          brand_id?: string | null
           business_id?: string
           color_name?: string | null
           created_at?: string
@@ -310,6 +339,13 @@ export type Database = {
           supplier?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "material_lots_brand_fk"
+            columns: ["business_id", "brand_id"]
+            isOneToOne: false
+            referencedRelation: "filament_brands"
+            referencedColumns: ["business_id", "id"]
+          },
           {
             foreignKeyName: "material_lots_business_id_fkey"
             columns: ["business_id"]

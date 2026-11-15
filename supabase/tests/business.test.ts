@@ -237,6 +237,31 @@ describe('base de datos', () => {
     await expect(asUser(db, owner, (tx) => tx.query('select void_sale($1)', [sale.id]))).rejects.toThrow(/ya estaba anulada/);
   });
 
+  it('no deja vender ni dar de baja más de lo que hay', async () => {
+    const salesBefore = await one<{ n: number }>(db, 'select count(*)::int as n from sales where business_id = $1', [businessId]);
+
+    // Queda 1 en stock: vender 2 se frena, y también 1 + 1 en dos líneas de la misma venta.
+    for (const items of [
+      [{ variant_id: c.variant, quantity: 2 }],
+      [
+        { variant_id: c.variant, quantity: 1 },
+        { variant_id: c.variant, quantity: 1 },
+      ],
+    ]) {
+      await expect(asUser(db, owner, (tx) => tx.query('select register_sale($1, $2)', [businessId, { items }]))).rejects.toThrow(
+        /No hay stock suficiente de Tiburón articulado — Azul/,
+      );
+    }
+    await expect(
+      asUser(db, owner, (tx) => tx.query(`select adjust_stock($1, $2, -5, 'waste')`, [businessId, c.variant])),
+    ).rejects.toThrow(/No hay stock suficiente/);
+
+    // La venta frenada no deja nada a medias.
+    expect(await stockOf(c.variant)).toMatchObject({ on_hand: 1 });
+    const salesAfter = await one<{ n: number }>(db, 'select count(*)::int as n from sales where business_id = $1', [businessId]);
+    expect(salesAfter.n).toBe(salesBefore.n);
+  });
+
   it('transferir entre ubicaciones no cambia el total', async () => {
     await asUser(db, owner, (tx) => tx.query('select transfer_stock($1, $2, $3, $4, 1)', [businessId, c.variant, c.local, c.deposito]));
     const byLocation = await asUser(db, owner, (tx) =>

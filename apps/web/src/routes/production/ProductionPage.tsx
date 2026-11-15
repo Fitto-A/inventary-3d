@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Plus, Printer, Trash2, X } from 'lucide-react';
+import { ArrowRight, Plus, Printer, X } from 'lucide-react';
 import { choiceFromVariant, listProductionRuns, registerProduction, variantRef, type VariantChoice, type VariantStockRow } from '@inv3d/core';
 import { Field, NumberInput, Notice, Select, TableShell, Td, Textarea, Th } from '../../components/forms';
 import { Options, VariantOrCombinationPicker } from '../../components/pickers';
-import { Button, Card, EmptyState, ErrorMessage, Input, PageHeader, StockBadge } from '../../components/ui';
+import { ColorList, useColorChips, useVariantColors } from '../../components/VariantColors';
+import { Button, DeleteButton, Card, EmptyState, ErrorMessage, Input, PageHeader, StockBadge } from '../../components/ui';
 import { today, useSaveMutation, useTable, useVariantStock } from '../../lib/data';
 import { useBusiness } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
@@ -30,6 +31,8 @@ export function ProductionPage() {
   const printers = useTable('printers');
   const locations = useTable('locations');
   const stock = useVariantStock();
+  const colorsOf = useVariantColors();
+  const chipsOf = useColorChips();
   const runs = useQuery({ queryKey: ['production_runs', business.id], queryFn: () => listProductionRuns(supabase, business.id) });
 
   const [lines, setLines] = useState<Line[]>([]);
@@ -108,7 +111,7 @@ export function ProductionPage() {
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
                       <div className="min-w-0 flex-1 basis-48">
                         <p className="truncate font-semibold">{l.variant.product_name}</p>
-                        {l.variant.colors && <p className="truncate text-sm text-muted">{l.variant.colors}</p>}
+                        <ColorList colors={chipsOf(l.variant.color_ids)} className="mt-0.5 text-sm text-muted" />
                         <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted">
                           <span className="rounded-md bg-surface px-1.5 py-0.5 font-medium tracking-wide text-ink ring-1 ring-line">{l.variant.sku}</span>
                           {l.variant.variant_id ? (
@@ -135,15 +138,7 @@ export function ProductionPage() {
                             />
                           </span>
                         </label>
-                        <button
-                          type="button"
-                          aria-label={`Quitar ${l.variant.product_name}`}
-                          title="Quitar"
-                          onClick={() => setLines((p) => p.filter((x) => x !== l))}
-                          className="rounded-[10px] p-2 text-danger transition-colors hover:bg-danger-soft"
-                        >
-                          <Trash2 className="size-4" />
-                        </button>
+                        <DeleteButton label={`Quitar ${l.variant.product_name}`} className="p-2" onClick={() => setLines((p) => p.filter((x) => x !== l))} />
                       </div>
                     </div>
                     <div className="flex min-h-10 items-center border-t border-line px-4 py-1.5">
@@ -208,7 +203,8 @@ export function ProductionPage() {
             <ErrorMessage error={save.error} />
             {saved && <Notice>Producción registrada. El stock ya está actualizado.</Notice>}
             <Button
-              disabled={lines.length === 0 || lines.every((l) => l.quantity + l.failed === 0) || save.isPending}
+              disabled={lines.length === 0 || lines.every((l) => l.quantity + l.failed === 0)}
+              loading={save.isPending}
               onClick={() => save.mutate(undefined)}
             >
               {save.isPending ? 'Guardando…' : `Registrar ${units} ${units === 1 ? 'unidad' : 'unidades'}`}
@@ -236,7 +232,7 @@ export function ProductionPage() {
                         {v.to_print > 0 ? <span className="font-medium text-brand-700">{v.to_print} para pedidos</span> : <StockBadge status={v.status} />}
                       </p>
                     </div>
-                    <Button variant="secondary" className="px-2 py-1 text-xs" onClick={() => add(choiceFromVariant(v), qty)}>
+                    <Button variant="outline" className="px-2 py-1 text-xs" onClick={() => add(choiceFromVariant(v), qty)}>
                       <Plus className="size-3.5" />
                       {qty}
                     </Button>
@@ -271,10 +267,18 @@ export function ProductionPage() {
                 <Td>{formatDay(r.produced_on, business.locale)}</Td>
                 <Td className="text-muted">{r.printers?.name ?? '—'}</Td>
                 <Td>
-                  <span className="text-xs">
-                    {r.production_items.map((i) => `${i.variants?.sku} ×${i.quantity}`).join(', ')}
-                  </span>
-                  {r.notes && <span className="block text-xs text-muted">{r.notes}</span>}
+                  <ul className="space-y-1.5">
+                    {r.production_items.map((i) => (
+                      <li key={i.id} className="flex items-center gap-2">
+                        <ColorList colors={colorsOf(i.variant_id)} compact />
+                        <span className="rounded-md bg-raised px-1.5 py-0.5 text-xs font-medium tracking-wide ring-1 ring-line">
+                          {i.variants?.sku ?? '—'}
+                        </span>
+                        <span className="text-xs text-muted tabular-nums">×{i.quantity}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {r.notes && <p className="mt-1.5 text-xs text-muted italic">{r.notes}</p>}
                 </Td>
                 <Td align="right">{r.production_items.reduce((s, i) => s + i.quantity, 0)}</Td>
                 <Td align="right" className="text-muted">

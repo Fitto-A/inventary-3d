@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
 import clsx from 'clsx';
-import { CircleAlert, Moon, Search, Sun } from 'lucide-react';
+import { CircleAlert, LoaderCircle, Moon, Pencil, Search, Sun, Trash2 } from 'lucide-react';
 import { STOCK_STATUS_LABELS, type StockStatus } from '@inv3d/core';
 import { useTheme } from '../lib/theme';
 
@@ -17,26 +17,77 @@ export function ThemeToggle({ withLabel, className }: { withLabel?: boolean; cla
   );
 }
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+/**
+ * primary: la acción principal de la pantalla. outline: agregar algo (borde y texto violeta),
+ * para que "+ Agregar" se distinga sin competir con la principal. secondary y ghost: el resto.
+ */
+type ButtonVariant = 'primary' | 'outline' | 'secondary' | 'ghost' | 'danger';
 
+/**
+ * `loading`: hay una acción en curso. Muestra un indicador de carga, bloquea el botón para
+ * evitar doble envío y lo anuncia a lectores de pantalla (aria-busy). Se mantiene legible,
+ * a diferencia de `disabled`, que lo apaga.
+ */
 export function Button({
   variant = 'primary',
   className,
+  loading,
+  disabled,
+  children,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; loading?: boolean }) {
   return (
     <button
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
       className={clsx(
         'inline-flex items-center justify-center gap-2 rounded-[10px] px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors',
-        'disabled:cursor-not-allowed disabled:opacity-50',
+        loading ? 'cursor-progress' : 'disabled:cursor-not-allowed disabled:opacity-50',
         variant === 'primary' && 'bg-brand-500 text-on-brand shadow-[inset_0_-2px_0_rgb(0_0_0/0.14)] hover:bg-brand-600',
+        variant === 'outline' && 'border border-brand-500 bg-surface text-brand-700 hover:bg-brand-50',
         variant === 'secondary' && 'border border-line bg-surface text-ink hover:border-ink/25 hover:bg-raised',
         variant === 'ghost' && 'font-medium text-muted hover:bg-raised hover:text-ink',
         variant === 'danger' && 'bg-danger text-surface hover:bg-danger/90',
         className,
       )}
       {...props}
-    />
+    >
+      {loading && <LoaderCircle aria-hidden className="size-4 shrink-0 animate-spin motion-reduce:animate-none" />}
+      {children}
+    </button>
+  );
+}
+
+/**
+ * Botones de ícono para editar y eliminar, iguales en todo el panel: el lápiz siempre en el
+ * color secundario y el tacho siempre en rojo. `label` es lo que leen los lectores de pantalla
+ * y el tooltip (ej. "Editar pedido #12", "Quitar Popit estrella").
+ */
+export function EditButton({ label, className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      className={clsx('shrink-0 rounded-[10px] p-1.5 text-accent-text transition-colors hover:bg-accent-soft disabled:opacity-40', className)}
+      {...props}
+    >
+      <Pencil className="size-4" />
+    </button>
+  );
+}
+
+export function DeleteButton({ label, className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      className={clsx('shrink-0 rounded-[10px] p-1.5 text-danger transition-colors hover:bg-danger-soft disabled:opacity-40', className)}
+      {...props}
+    >
+      <Trash2 className="size-4" />
+    </button>
   );
 }
 

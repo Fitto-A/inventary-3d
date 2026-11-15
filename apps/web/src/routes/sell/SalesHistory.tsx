@@ -123,7 +123,7 @@ export function SalesHistory() {
             <Button variant="secondary" onClick={() => setVoiding(null)}>
               Volver
             </Button>
-            <Button variant="danger" disabled={doVoid.isPending} onClick={() => doVoid.mutate(undefined)}>
+            <Button variant="danger" loading={doVoid.isPending} onClick={() => doVoid.mutate(undefined)}>
               Anular venta
             </Button>
           </>

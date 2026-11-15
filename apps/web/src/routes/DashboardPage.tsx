@@ -1,13 +1,15 @@
-import { Link } from 'react-router';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { ArrowDownRight, ArrowUpRight, CalendarClock, FileSpreadsheet, Printer, ShoppingCart } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, CalendarClock, FileSpreadsheet, Plus, Printer, ShoppingCart } from 'lucide-react';
 import { ORDER_STATUS, formatMoney, formatNumber, listSalesMonthly, type OrderWithItems } from '@inv3d/core';
 import { Button, Card, CardHeader, EmptyState, Figure, Figures, StockBadge } from '../components/ui';
 import { useWorkload } from '../lib/data';
 import { DUE_TONE_CLASS, dueLabel } from '../lib/dates';
 import { useBusiness } from '../lib/session';
 import { supabase } from '../lib/supabase';
+import { ProductForm } from './catalog/ProductForm';
 
 function monthStart(offset = 0): string {
   const d = new Date();
@@ -20,6 +22,8 @@ export function DashboardPage() {
   const business = useBusiness();
   const money = (v: number | null | undefined) => formatMoney(v, business);
   const work = useWorkload();
+  const navigate = useNavigate();
+  const [creatingProduct, setCreatingProduct] = useState(false);
 
   const sales = useQuery({
     queryKey: ['sales_monthly', business.id],
@@ -48,6 +52,10 @@ export function DashboardPage() {
           <h1 className="font-display text-[2rem] leading-[1.1] font-bold first-letter:uppercase">{dateTitle}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setCreatingProduct(true)}>
+            <Plus className="size-4" />
+            Nuevo producto
+          </Button>
           <Link to="/produccion">
             <Button variant="secondary">
               <Printer className="size-4" />
@@ -243,6 +251,10 @@ export function DashboardPage() {
           </ul>
         )}
       </Card>
+
+      {creatingProduct && (
+        <ProductForm product={null} onClose={() => setCreatingProduct(false)} onCreated={(id) => navigate(`/catalogo/${id}`)} />
+      )}
     </>
   );
 }

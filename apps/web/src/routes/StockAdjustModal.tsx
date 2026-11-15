@@ -65,7 +65,7 @@ export function StockAdjustModal({ variant, onClose }: { variant: VariantStockRo
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
-          <Button disabled={save.isPending} onClick={() => save.mutate(undefined)}>
+          <Button loading={save.isPending} onClick={() => save.mutate(undefined)}>
             Guardar
           </Button>
         </>

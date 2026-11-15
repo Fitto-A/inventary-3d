@@ -27,6 +27,10 @@ export default function Sell() {
   const discountValue = Number(discount.replace(',', '.')) || 0;
   const total = subtotal - discountValue;
 
+  // El stock no puede quedar en negativo: la base frena la venta, así que se avisa antes.
+  const onHandOf = (l: Line) => Math.max(l.variant.on_hand, 0);
+  const short = lines.some((l) => l.quantity > onHandOf(l));
+
   const add = (variant: VariantStockRow) => {
     setSaved(null);
     setLines((prev) =>
@@ -69,7 +73,17 @@ export default function Sell() {
                 <Text style={styles.muted} numberOfLines={1}>
                   {l.variant.colors ?? l.variant.sku} · {money(l.variant.list_price ?? 0)}
                 </Text>
-                {l.quantity > l.variant.available && <Text style={{ color: colors.warning, fontSize: 12 }}>Quedan {Math.max(l.variant.available, 0)} disponibles</Text>}
+                {l.quantity > onHandOf(l) ? (
+                  <Text style={{ color: colors.danger, fontSize: 12 }}>
+                    {onHandOf(l) === 0 ? 'No hay stock.' : `Hay ${onHandOf(l)} en stock.`} Registrá la producción antes.
+                  </Text>
+                ) : (
+                  l.quantity > l.variant.available && (
+                    <Text style={{ color: colors.warning, fontSize: 12 }}>
+                      {l.variant.available <= 0 ? 'Todo el stock está' : `Solo ${l.variant.available} sin reservar: el resto está`} reservado para pedidos.
+                    </Text>
+                  )
+                )}
               </View>
               <Stepper
                 value={l.quantity}
@@ -104,8 +118,9 @@ export default function Sell() {
             <Text style={{ fontSize: 17, fontWeight: '700', color: colors.ink }}>{money(total)}</Text>
           </View>
           {total < 0 && <ErrorText error="El descuento supera el subtotal." />}
+          {short && <ErrorText error="Hay productos sin stock suficiente. Bajá la cantidad o quitalos." />}
           <ErrorText error={save.error} />
-          <Button title={`Registrar venta · ${money(Math.max(total, 0))}`} loading={save.isPending} disabled={total < 0} onPress={() => save.mutate(undefined)} />
+          <Button title={`Registrar venta · ${money(Math.max(total, 0))}`} loading={save.isPending} disabled={total < 0 || short} onPress={() => save.mutate(undefined)} />
           <Pressable onPress={() => setLines([])}>
             <Text style={[styles.muted, { textAlign: 'center' }]}>Vaciar carrito</Text>
           </Pressable>

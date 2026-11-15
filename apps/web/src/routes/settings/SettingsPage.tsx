@@ -181,7 +181,7 @@ function BusinessCard() {
         <ErrorMessage error={save.error} />
         {saved && <Notice>Datos guardados.</Notice>}
         {canEdit ? (
-          <Button disabled={save.isPending} onClick={() => save.mutate(undefined)}>
+          <Button loading={save.isPending} onClick={() => save.mutate(undefined)}>
             Guardar
           </Button>
         ) : (
@@ -246,7 +246,7 @@ function ParametersForm({ settings, currencyHint }: { settings: Tables<'business
         <ErrorMessage error={save.error} />
         {saved && <Notice>Parámetros guardados. Los costos ya están recalculados.</Notice>}
         {canEdit && (
-          <Button disabled={save.isPending} onClick={() => save.mutate(undefined)}>
+          <Button loading={save.isPending} onClick={() => save.mutate(undefined)}>
             Guardar parámetros
           </Button>
         )}

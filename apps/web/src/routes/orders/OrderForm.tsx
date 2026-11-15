@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { createCustomer, formatMoney, saveOrder, type OrderWithItems } from '@inv3d/core';
 import { Field, Modal, NumberInput, Textarea } from '../../components/forms';
 import { CustomerField, NEW_CUSTOMER, VariantOrCombinationPicker } from '../../components/pickers';
-import { Button, ErrorMessage, Input } from '../../components/ui';
+import { Button, DeleteButton, ErrorMessage, Input } from '../../components/ui';
 import { today, useSaveMutation, useVariantStock } from '../../lib/data';
 import { useBusiness } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
@@ -93,7 +93,7 @@ export function OrderForm({ order, onClose }: { order: OrderWithItems | null; on
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
-          <Button disabled={lines.length === 0 || save.isPending} onClick={() => save.mutate(undefined)}>
+          <Button disabled={lines.length === 0} loading={save.isPending} onClick={() => save.mutate(undefined)}>
             Guardar pedido
           </Button>
         </>
@@ -163,14 +163,12 @@ export function OrderForm({ order, onClose }: { order: OrderWithItems | null; on
                     onChange={(v) => patch(l.key, { unit_price: v })}
                   />
                 </div>
-                <Button variant="ghost" className="px-2" aria-label="Quitar" onClick={() => setLines((p) => p.filter((x) => x.key !== l.key))}>
-                  <Trash2 className="size-4" />
-                </Button>
+                <DeleteButton label="Quitar del pedido" className="p-2" onClick={() => setLines((p) => p.filter((x) => x.key !== l.key))} />
               </li>
             ))}
           </ul>
           <Button
-            variant="ghost"
+            variant="outline"
             className="mt-1"
             onClick={() =>
               setLines((p) => [...p, { key: `o${++seq}`, variant_id: null, label: '', description: '', quantity: 1, unit_price: null, list_price: 0 }])

@@ -1,6 +1,6 @@
-import { useEffect, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { useCallback, useEffect, useState, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import clsx from 'clsx';
-import { CircleCheck, Info, X } from 'lucide-react';
+import { CircleCheck, Info, Trash2, X } from 'lucide-react';
 
 const control =
   'w-full rounded-[10px] border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/70 focus:border-brand-500 focus:outline-none focus:ring-3 focus:ring-brand-500/20 disabled:bg-raised disabled:text-muted';
@@ -121,6 +121,76 @@ export function Modal({
       </div>
     </div>
   );
+}
+
+export interface ConfirmRequest {
+  title: string;
+  message?: ReactNode;
+  confirmLabel?: string;
+  onConfirm: () => void;
+}
+
+/**
+ * Confirmación propia en lugar de `window.confirm`. Se usa con `useConfirm()`:
+ * `confirm({ title, onConfirm })` y se renderiza `dialog` en cualquier parte del componente.
+ */
+export function ConfirmDialog({ request, onClose }: { request: ConfirmRequest; onClose: () => void }) {
+  // En captura y frenando la propagación: si el diálogo se abrió sobre otro modal,
+  // Escape cierra sólo este.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+      <div className="absolute inset-0 bg-backdrop" onClick={onClose} />
+      <div className="relative w-full max-w-sm rounded-2xl border border-line bg-surface p-6 shadow-2xl">
+        <div className="flex items-start gap-4">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-danger-soft text-danger">
+            <Trash2 className="size-5" />
+          </span>
+          <div className="min-w-0 pt-0.5">
+            <h2 id="confirm-title" className="font-display text-base leading-snug font-bold break-words">
+              {request.title}
+            </h2>
+            <p className="mt-1.5 text-sm text-muted">{request.message ?? 'Esta acción no se puede deshacer.'}</p>
+          </div>
+        </div>
+        <div className="mt-6 flex justify-end gap-2">
+          <button
+            type="button"
+            autoFocus
+            onClick={onClose}
+            className="rounded-[10px] border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink hover:border-ink/25 hover:bg-raised focus-visible:ring-3 focus-visible:ring-brand-500/30 focus-visible:outline-none"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              request.onConfirm();
+            }}
+            className="rounded-[10px] bg-danger px-4 py-2 text-sm font-semibold text-surface hover:bg-danger/90 focus-visible:ring-3 focus-visible:ring-danger/30 focus-visible:outline-none"
+          >
+            {request.confirmLabel ?? 'Borrar'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function useConfirm() {
+  const [request, setRequest] = useState<ConfirmRequest | null>(null);
+  const close = useCallback(() => setRequest(null), []);
+  return { confirm: setRequest, dialog: request ? <ConfirmDialog request={request} onClose={close} /> : null };
 }
 
 export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; onChange: (v: T) => void; tabs: { value: T; label: ReactNode }[] }) {
