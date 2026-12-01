@@ -33,7 +33,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [selectedId, setSelectedId] = useState<string | null>(readStoredBusiness);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (data.session) {
+        // getSession sólo lee el token guardado en el navegador. Si el usuario se borró del
+        // servidor (por ejemplo al limpiar la base) el token sigue pareciendo válido y
+        // después falla al crear datos. Se lo verifica y, si ya no existe, se cierra la sesión.
+        const { error } = await supabase.auth.getUser();
+        if (error && 'status' in error && (error.status === 401 || error.status === 403 || error.status === 404)) {
+          await supabase.auth.signOut({ scope: 'local' });
+          setSession(null);
+          setAuthLoading(false);
+          return;
+        }
+      }
       setSession(data.session);
       setAuthLoading(false);
     });
