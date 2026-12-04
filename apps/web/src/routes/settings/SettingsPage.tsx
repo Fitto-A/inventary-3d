@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { formatMoney, type Tables } from '@inv3d/core';
+import clsx from 'clsx';
+import { formatMoney, formatPercent, needsRateAlert, rateDifference, type Tables } from '@inv3d/core';
 import { ListEditor } from '../../components/ListEditor';
+import { ReferenceHint } from '../../components/ReferenceHint';
 import { Field, NumberInput, Notice, Select, Tabs } from '../../components/forms';
 import { Button, Card, ErrorMessage, Input, PageHeader } from '../../components/ui';
 import { friendlyError, useSaveMutation, useSettings } from '../../lib/data';
+import { useCostReference, useOfficialUsdRate } from '../../lib/references';
 import { useBusiness, useSession } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
 import { ImportCard } from './ImportCard';
@@ -204,11 +207,16 @@ function ParametersForm({ settings, currencyHint }: { settings: Tables<'business
   const canEdit = useCanEdit();
   const [v, setV] = useState({
     kwh_price: settings.kwh_price,
+    usd_rate: settings.usd_rate,
     labor_hour_cost: settings.labor_hour_cost,
     target_margin_pct: Math.round(settings.target_margin * 1000) / 10,
     default_low_stock: settings.default_low_stock,
   });
   const [saved, setSaved] = useState(false);
+  const reference = useCostReference().data;
+  const official = useOfficialUsdRate().data;
+  const usesUsdRate = business.currency !== 'USD';
+  const difference = official ? rateDifference(v.usd_rate, official) : null;
 
   const save = useSaveMutation(async () => {
     if (v.target_margin_pct < 0 || v.target_margin_pct >= 100) throw new Error('El margen objetivo tiene que estar entre 0 y 99 %.');
@@ -216,6 +224,7 @@ function ParametersForm({ settings, currencyHint }: { settings: Tables<'business
       .from('business_settings')
       .update({
         kwh_price: v.kwh_price,
+        ...(usesUsdRate && { usd_rate: v.usd_rate }),
         labor_hour_cost: v.labor_hour_cost,
         target_margin: v.target_margin_pct / 100,
         default_low_stock: Math.round(v.default_low_stock),
@@ -229,9 +238,49 @@ function ParametersForm({ settings, currencyHint }: { settings: Tables<'business
       <h2 className="font-semibold">Parámetros de costo</h2>
       <p className="mb-4 mt-0.5 text-sm text-muted">Valores por defecto que usan las recetas, las impresoras y las alertas. Ajustalos a tu realidad.</p>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Precio del kWh" hint={`Energía de una impresora de 120 W: ${currencyHint(0.12 * v.kwh_price)} por hora`}>
+        <Field
+          label="Precio del kWh"
+          hint={
+            <>
+              Energía de una impresora de 120 W: {currencyHint(0.12 * v.kwh_price)} por hora
+              {reference && reference.kwh_price !== v.kwh_price && (
+                <ReferenceHint
+                  label={`${currencyHint(reference.kwh_price)} (${reference.kwh_note})`}
+                  onRestore={canEdit ? () => setV({ ...v, kwh_price: reference.kwh_price }) : undefined}
+                />
+              )}
+            </>
+          }
+        >
           <NumberInput disabled={!canEdit} min={0} value={v.kwh_price} onChange={(x) => setV({ ...v, kwh_price: x ?? 0 })} />
         </Field>
+        {usesUsdRate && (
+          <div className="space-y-1.5">
+            <Field
+              label="Dólar de costeo"
+              hint={
+                settings.usd_rate_updated_at
+                  ? `Actualizado el ${new Date(settings.usd_rate_updated_at).toLocaleDateString(business.locale, { day: '2-digit', month: '2-digit', year: 'numeric' })}`
+                  : 'Convierte los precios de impresoras cargados en USD'
+              }
+            >
+              <NumberInput disabled={!canEdit} min={0} value={v.usd_rate} onChange={(x) => setV({ ...v, usd_rate: x ?? 0 })} />
+            </Field>
+            {official && (
+              <p className={clsx('flex flex-wrap items-center gap-x-2 text-xs', needsRateAlert(v.usd_rate, official) ? 'font-semibold text-warning' : 'text-muted')}>
+                <span>
+                  Oficial hoy: {currencyHint(official)}
+                  {difference != null && difference !== 0 && ` ${difference > 0 ? '▲' : '▼'} ${formatPercent(Math.abs(difference), business.locale)}`}
+                </span>
+                {canEdit && official !== v.usd_rate && (
+                  <button type="button" className="font-semibold text-brand-700 underline" onClick={() => setV({ ...v, usd_rate: official })}>
+                    Usar este valor
+                  </button>
+                )}
+              </p>
+            )}
+          </div>
+        )}
         <Field label="Costo de mano de obra por hora" hint="Para post-procesado y armado en las recetas">
           <NumberInput disabled={!canEdit} min={0} value={v.labor_hour_cost} onChange={(x) => setV({ ...v, labor_hour_cost: x ?? 0 })} />
         </Field>
