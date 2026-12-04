@@ -36,7 +36,8 @@ export function useCostReference() {
 export function useOfficialUsdRate() {
   const business = useBusiness();
   return useQuery({
-    queryKey: ['official_usd_rate'],
+    // La moneda va en la clave para que un negocio en otra moneda no herede el dato en caché.
+    queryKey: ['official_usd_rate', business.currency],
     queryFn: () => fetchOfficialUsdRate(),
     enabled: business.currency === 'ARS',
     staleTime: 60 * 60 * 1000,

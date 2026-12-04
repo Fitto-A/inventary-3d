@@ -24,6 +24,9 @@ docs/         → propuesta y decisiones de diseño
 - **Cada venta congela** precio de lista, precio cobrado, costo y comisiones del momento.
 - **Multi-negocio** con Row Level Security: cada fila tiene `business_id` y las FK compuestas impiden
   apuntar a datos de otro negocio.
+- **Valores de referencia**: el catálogo de modelos de impresora (precio local en USD, consumo, vida útil,
+  mantenimiento) y el kWh por moneda viven en `printer_models` y `cost_references`; se actualizan con una
+  migración y no cambian las impresoras ya cargadas.
 - **Costos configurables**: impresoras (con plantilla de modelos y valores editables), materiales por lote,
   insumos y parámetros del negocio (kWh, mano de obra, margen objetivo).
 
