@@ -136,6 +136,30 @@ describe('valores de referencia', () => {
     expect((await settingsOf(db, user, businessId)).usd_rate_updated_at!.getTime()).toBeGreaterThan(before.getTime());
   });
 
+  it('en un negocio que pasa a USD el precio en USD no se multiplica por el dólar guardado', async () => {
+    const id = await createBusiness(db, user, 'Cambia de moneda');
+    await asUser(db, user, async (tx) => {
+      await tx.query('update business_settings set usd_rate = 1645 where business_id = $1', [id]);
+      await tx.query(`insert into printers (business_id, name, purchase_price_usd, lifetime_hours) values ($1, 'A1', 575, 5000)`, [id]);
+      await tx.query(`update businesses set currency = 'USD' where id = $1`, [id]);
+    });
+    const row = await costOf(db, user, id, 'A1');
+    expect(Number(row.purchase_price_local)).toBeCloseTo(575, 4);
+    expect(row.missing_usd_rate).toBe(false);
+  });
+
+  it('no deja borrar el dólar de costeo si hay impresoras con precio en USD', async () => {
+    const id = await createBusiness(db, user, 'Borra el dólar');
+    const setRate = (rate: number) =>
+      asUser(db, user, (tx) => tx.query('update business_settings set usd_rate = $2 where business_id = $1', [id, rate]));
+    await setRate(1645);
+    await setRate(0); // sin impresoras en USD se puede
+    await setRate(1645);
+    await asUser(db, user, (tx) => tx.query(`insert into printers (business_id, name, purchase_price_usd) values ($1, 'A1', 575)`, [id]));
+    await expect(setRate(0)).rejects.toThrow(/precio en USD/);
+    expect(Number((await settingsOf(db, user, id)).usd_rate)).toBe(1645);
+  });
+
   it('cambiar el catálogo no cambia el costo de una impresora', async () => {
     await asUser(db, user, (tx) =>
       tx.query(

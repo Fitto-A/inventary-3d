@@ -75,6 +75,24 @@ $$;
 create trigger business_settings_usd_rate before insert or update on public.business_settings
   for each row execute function private.stamp_usd_rate();
 
+-- Con impresoras cargadas en USD, borrar el dólar dejaría sus costos sin amortización
+-- en recetas, productos y ventas.
+create function private.guard_usd_rate()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if new.usd_rate = 0 and old.usd_rate > 0 and exists (
+    select 1 from public.printers where business_id = new.business_id and purchase_price_usd is not null
+  ) then
+    raise exception 'No se puede dejar el dólar de costeo en 0: hay impresoras con precio en USD' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+create trigger business_settings_usd_rate_guard before update on public.business_settings
+  for each row execute function private.guard_usd_rate();
+
 -- Catálogo de modelos ------------------------------------------------------------
 
 -- reference_price_usd pasa a ser el precio de referencia en Argentina expresado en
@@ -118,11 +136,14 @@ select
   p.hourly_cost_override is not null as is_overridden,
   c.price as purchase_price_local,
   (c.price / p.lifetime_hours + c.energy + p.maintenance_per_hour) * p.failure_pct / 100 as failure_per_hour,
-  p.purchase_price_usd is not null and coalesce(s.usd_rate, 0) = 0 as missing_usd_rate
+  p.purchase_price_usd is not null and r.usd_rate = 0 as missing_usd_rate
 from public.printers p
+join public.businesses b on b.id = p.business_id
 left join public.business_settings s on s.business_id = p.business_id
+-- En un negocio en USD el dólar vale 1, aunque haya quedado otro valor guardado.
+cross join lateral (select case when b.currency = 'USD' then 1 else coalesce(s.usd_rate, 0) end as usd_rate) r
 cross join lateral (
   select
-    coalesce(p.purchase_price_usd * coalesce(s.usd_rate, 0), p.purchase_price) as price,
+    coalesce(p.purchase_price_usd * r.usd_rate, p.purchase_price) as price,
     p.power_watts / 1000 * coalesce(s.kwh_price, 0) as energy
 ) c;

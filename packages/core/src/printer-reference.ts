@@ -44,10 +44,20 @@ export function applyReference<T extends PrinterDraft>(draft: T, model: PrinterM
   return next;
 }
 
-/** Convierte un precio ya cargado al cambiar entre USD y moneda local. Sin cotización no cambia. */
+/** Convierte un precio ya cargado al cambiar entre USD y moneda local. Sin cotización queda en 0: no se reetiqueta. */
 export function convertPrice(price: number, to: 'usd' | 'local', usdRate: number): number {
-  if (usdRate <= 0) return price;
+  if (usdRate <= 0) return 0;
   return round2(to === 'local' ? price * usdRate : price / usdRate);
+}
+
+/** Cómo se edita el precio guardado de una impresora. En un negocio en USD siempre es moneda local. */
+export function initialPrice(
+  printer: Pick<Tables<'printers'>, 'purchase_price' | 'purchase_price_usd'> | null,
+  currency: string,
+): Pick<PrinterDraft, 'priceMode' | 'price'> {
+  const usd = printer?.purchase_price_usd;
+  if (usd != null) return { priceMode: currency === 'USD' ? 'local' : 'usd', price: usd };
+  return { priceMode: 'local', price: printer?.purchase_price ?? 0 };
 }
 
 export function usageStats(hoursPerDay: number, lifetimeHours: number, hourlyCost: number, powerWatts: number) {

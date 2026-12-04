@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { printerHourlyCost } from './costs';
 import type { Tables } from './database.types';
 import { fetchOfficialUsdRate, needsRateAlert, rateDifference } from './exchange';
-import { applyReference, convertPrice, findReferenceModel, usageStats, type PrinterDraft } from './printer-reference';
+import { applyReference, convertPrice, findReferenceModel, initialPrice, usageStats, type PrinterDraft } from './printer-reference';
 
 const model = (over: Partial<Tables<'printer_models'>>): Tables<'printer_models'> => ({
   id: 'id',
@@ -89,7 +89,19 @@ describe('valores de referencia', () => {
   it('convierte el precio entre USD y moneda local', () => {
     expect(convertPrice(900, 'local', 1645)).toBe(1480500);
     expect(convertPrice(1480500, 'usd', 1645)).toBe(900);
-    expect(convertPrice(900, 'local', 0)).toBe(900);
+  });
+
+  it('sin dólar de costeo no reetiqueta el número en la otra moneda', () => {
+    expect(convertPrice(575, 'local', 0)).toBe(0);
+    expect(convertPrice(945875, 'usd', 0)).toBe(0);
+  });
+
+  it('en un negocio en USD el precio guardado en USD se edita como moneda local', () => {
+    const saved = { purchase_price: 0, purchase_price_usd: 575 };
+    expect(initialPrice(saved, 'USD')).toEqual({ priceMode: 'local', price: 575 });
+    expect(initialPrice(saved, 'ARS')).toEqual({ priceMode: 'usd', price: 575 });
+    expect(initialPrice({ purchase_price: 900000, purchase_price_usd: null }, 'ARS')).toEqual({ priceMode: 'local', price: 900000 });
+    expect(initialPrice(null, 'ARS')).toEqual({ priceMode: 'local', price: 0 });
   });
 
   it('resume el uso según las horas por día', () => {
