@@ -25,18 +25,24 @@ const supabaseStub = `
   alter default privileges in schema public grant all on functions to anon, authenticated;
 `;
 
-export async function createDb(): Promise<PGlite> {
+/** Con `until` aplica sólo las migraciones anteriores a ese prefijo, para probar una migración sobre datos ya cargados. */
+export async function createDb({ until }: { until?: string } = {}): Promise<PGlite> {
   const db = new PGlite();
   await db.exec(supabaseStub);
   const files = readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort();
   for (const file of files) {
-    try {
-      await db.exec(readFileSync(join(migrationsDir, file), 'utf8'));
-    } catch (error) {
-      throw new Error(`Falló la migración ${file}: ${(error as Error).message}`);
-    }
+    if (until && file >= until) break;
+    await applyMigration(db, file);
   }
   return db;
+}
+
+export async function applyMigration(db: PGlite, file: string): Promise<void> {
+  try {
+    await db.exec(readFileSync(join(migrationsDir, file), 'utf8'));
+  } catch (error) {
+    throw new Error(`Falló la migración ${file}: ${(error as Error).message}`);
+  }
 }
 
 export async function createUser(db: PGlite, email: string): Promise<string> {

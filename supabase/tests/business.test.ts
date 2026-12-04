@@ -156,8 +156,8 @@ describe('base de datos', () => {
         [businessId],
       );
     });
-    // 1.000.000 / 5000 h + 0,11 kW × $100 + $10
-    expect(Number(row.hourly_cost)).toBeCloseTo(200 + 11 + 10, 4);
+    // (1.000.000 / 5000 h + 0,11 kW × $100 + $10) × 1,05 de fallas (valor de una impresora nueva)
+    expect(Number(row.hourly_cost)).toBeCloseTo((200 + 11 + 10) * 1.05, 4);
   });
 
   it('producción suma stock y la venta lo descuenta, con costo y comisión congelados', async () => {

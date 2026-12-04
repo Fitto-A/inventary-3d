@@ -23,6 +23,8 @@ export type Database = {
           labor_hour_cost: number
           target_margin: number
           updated_at: string
+          usd_rate: number
+          usd_rate_updated_at: string | null
         }
         Insert: {
           business_id: string
@@ -32,6 +34,8 @@ export type Database = {
           labor_hour_cost?: number
           target_margin?: number
           updated_at?: string
+          usd_rate?: number
+          usd_rate_updated_at?: string | null
         }
         Update: {
           business_id?: string
@@ -41,6 +45,8 @@ export type Database = {
           labor_hour_cost?: number
           target_margin?: number
           updated_at?: string
+          usd_rate?: number
+          usd_rate_updated_at?: string | null
         }
         Relationships: [
           {
@@ -148,6 +154,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      cost_references: {
+        Row: {
+          currency: string
+          kwh_note: string
+          kwh_price: number
+          updated_on: string
+        }
+        Insert: {
+          currency: string
+          kwh_note: string
+          kwh_price: number
+          updated_on: string
+        }
+        Update: {
+          currency?: string
+          kwh_note?: string
+          kwh_price?: number
+          updated_on?: string
+        }
+        Relationships: []
       }
       customers: {
         Row: {
@@ -674,6 +701,7 @@ export type Database = {
           brand: string
           id: string
           lifetime_hours: number
+          maintenance_per_hour_usd: number | null
           model: string
           power_watts: number
           reference_price_usd: number | null
@@ -683,6 +711,7 @@ export type Database = {
           brand: string
           id?: string
           lifetime_hours: number
+          maintenance_per_hour_usd?: number | null
           model: string
           power_watts: number
           reference_price_usd?: number | null
@@ -692,6 +721,7 @@ export type Database = {
           brand?: string
           id?: string
           lifetime_hours?: number
+          maintenance_per_hour_usd?: number | null
           model?: string
           power_watts?: number
           reference_price_usd?: number | null
@@ -703,7 +733,9 @@ export type Database = {
         Row: {
           active: boolean
           business_id: string
+          failure_pct: number
           hourly_cost_override: number | null
+          hours_per_day: number
           id: string
           is_default: boolean
           lifetime_hours: number
@@ -713,12 +745,15 @@ export type Database = {
           notes: string | null
           power_watts: number
           purchase_price: number
+          purchase_price_usd: number | null
           technology: Database["public"]["Enums"]["print_technology"]
         }
         Insert: {
           active?: boolean
           business_id: string
+          failure_pct?: number
           hourly_cost_override?: number | null
+          hours_per_day?: number
           id?: string
           is_default?: boolean
           lifetime_hours?: number
@@ -728,12 +763,15 @@ export type Database = {
           notes?: string | null
           power_watts?: number
           purchase_price?: number
+          purchase_price_usd?: number | null
           technology?: Database["public"]["Enums"]["print_technology"]
         }
         Update: {
           active?: boolean
           business_id?: string
+          failure_pct?: number
           hourly_cost_override?: number | null
+          hours_per_day?: number
           id?: string
           is_default?: boolean
           lifetime_hours?: number
@@ -743,6 +781,7 @@ export type Database = {
           notes?: string | null
           power_watts?: number
           purchase_price?: number
+          purchase_price_usd?: number | null
           technology?: Database["public"]["Enums"]["print_technology"]
         }
         Relationships: [
@@ -1733,12 +1772,15 @@ export type Database = {
           amortization_per_hour: number | null
           business_id: string | null
           energy_per_hour: number | null
+          failure_per_hour: number | null
           hourly_cost: number | null
           is_default: boolean | null
           is_overridden: boolean | null
           maintenance_per_hour: number | null
+          missing_usd_rate: boolean | null
           name: string | null
           printer_id: string | null
+          purchase_price_local: number | null
         }
         Relationships: [
           {
