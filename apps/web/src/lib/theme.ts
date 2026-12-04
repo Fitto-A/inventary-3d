@@ -1,11 +1,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
-/**
- * Tema claro/oscuro del panel. La elección del usuario se guarda en localStorage; si no eligió
- * nada se sigue al sistema. El tema se aplica como `data-theme` en <html> y los colores salen de
- * las variables de src/index.css. index.html repite la lectura inicial para no pintar con el tema
- * equivocado antes de que cargue React: si cambiás la clave, cambiala también ahí.
- */
+/** index.html repite la lectura inicial del tema para no pintar mal antes de que cargue React:
+ * si cambiás la clave, cambiala también ahí. */
 export type Theme = 'light' | 'dark';
 
 export const THEME_STORAGE_KEY = 'inv3d-theme';
@@ -56,7 +52,6 @@ export function useTheme() {
 
   useEffect(() => {
     apply();
-    // Si el usuario no eligió, seguir los cambios del sistema; y sincronizar otras pestañas.
     const mq = media();
     const onStorage = (e: StorageEvent) => e.key === THEME_STORAGE_KEY && apply();
     mq.addEventListener('change', apply);

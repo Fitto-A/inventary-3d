@@ -1,10 +1,6 @@
--- Configuración, listas, impresoras, materiales, insumos, productos, variantes y recetas.
---
 -- Convención: toda tabla de un negocio tiene business_id y unique (business_id, id).
 -- Las referencias entre tablas usan FK compuestas (business_id, x_id) para que sea
 -- imposible apuntar a un registro de otro negocio.
-
--- Parámetros generales del negocio (valores por defecto editables) -------------
 
 create table public.business_settings (
   business_id uuid primary key references public.businesses (id) on delete cascade,
@@ -15,8 +11,6 @@ create table public.business_settings (
   default_low_stock integer not null default 1 check (default_low_stock >= 0),
   updated_at timestamptz not null default now()
 );
-
--- Listas configurables ----------------------------------------------------------
 
 create table public.categories (
   id uuid primary key default gen_random_uuid(),
@@ -86,8 +80,6 @@ create table public.payment_methods (
   unique (business_id, name)
 );
 
--- Impresoras --------------------------------------------------------------------
-
 create type public.print_technology as enum ('fdm', 'resin');
 
 -- Plantilla global de modelos con valores de referencia. No pertenece a ningún negocio.
@@ -121,8 +113,6 @@ create table public.printers (
   unique (business_id, name)
 );
 create unique index printers_one_default on public.printers (business_id) where is_default;
-
--- Materiales e insumos ----------------------------------------------------------
 
 create type public.material_unit as enum ('g', 'ml');
 
@@ -170,8 +160,6 @@ create table public.supplies (
   unique (business_id, id),
   unique (business_id, name)
 );
-
--- Productos y variantes ---------------------------------------------------------
 
 create table public.products (
   id uuid primary key default gen_random_uuid(),
@@ -247,7 +235,7 @@ create table public.price_history (
 );
 create index price_history_product_idx on public.price_history (product_id, valid_from desc);
 
--- Recetas de producción (lo que en la planilla era un perfil de COSTOS) ---------
+-- Recetas de producción (los perfiles de COSTOS de la planilla).
 -- Todos los valores son por unidad de stock (si se vende un pack de 2, la receta es del pack).
 
 create table public.recipes (
@@ -297,8 +285,6 @@ create table public.recipe_supplies (
   foreign key (business_id, supply_id) references public.supplies (business_id, id)
 );
 
--- Triggers ----------------------------------------------------------------------
-
 create trigger business_settings_touch before update on public.business_settings
   for each row execute function private.touch_updated_at();
 create trigger supplies_touch before update on public.supplies
@@ -342,7 +328,6 @@ create trigger products_price_history after insert or update of list_price on pu
 create trigger variants_price_history after insert or update of list_price on public.variants
   for each row execute function private.log_variant_price();
 
--- Modelos de impresora de referencia --------------------------------------------
 -- Consumo promedio aproximado imprimiendo PLA y vida útil estimada para amortizar.
 -- Son valores orientativos: cada negocio los copia a su impresora y los ajusta.
 

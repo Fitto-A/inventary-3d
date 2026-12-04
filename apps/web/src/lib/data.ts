@@ -1,5 +1,3 @@
-// Hooks de datos del negocio actual.
-
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { listOrders, listVariantStock, type Database, type OrderStatus, type StockStatus, type Tables } from '@inv3d/core';
@@ -53,7 +51,6 @@ export function useOrders() {
 export const OPEN_ORDER_STATUSES: OrderStatus[] = ['pending', 'in_production', 'ready'];
 export const ALERT_STATUSES: StockStatus[] = ['low', 'out_of_stock', 'review'];
 
-/** Lo que espera atención hoy: se muestra en la navegación y en Inicio. */
 export function useWorkload() {
   const stock = useVariantStock();
   const orders = useOrders();
@@ -83,7 +80,7 @@ export function useSettings() {
   });
 }
 
-/** Mutación que, al terminar bien, refresca todos los datos (el negocio es chico). */
+/** Invalida todas las consultas al terminar bien: el negocio es chico. */
 export function useSaveMutation<TVars, TResult = unknown>(fn: (vars: TVars) => Promise<TResult>, onSuccess?: (result: TResult) => void) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -95,7 +92,6 @@ export function useSaveMutation<TVars, TResult = unknown>(fn: (vars: TVars) => P
   });
 }
 
-/** insert / update / delete genéricos sobre una tabla del negocio. */
 export function tableApi<T extends TableName>(table: T, businessId: string) {
   return {
     async insert(values: Partial<Tables<T>>) {

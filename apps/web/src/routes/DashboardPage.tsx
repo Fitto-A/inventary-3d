@@ -87,7 +87,6 @@ export function DashboardPage() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        {/* Cola de impresión: lo primero que hay que resolver en el día. */}
         <section aria-labelledby="queue-title" className="print-up layer-lines relative h-fit overflow-hidden rounded-2xl border border-brand-200 bg-brand-50">
           <div className="flex flex-wrap items-end justify-between gap-4 px-6 pt-6 pb-5">
             <div>

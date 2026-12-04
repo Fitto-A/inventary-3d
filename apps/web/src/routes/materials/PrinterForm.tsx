@@ -102,7 +102,6 @@ export function PrinterForm({
   const missingRate = preview.missingUsdRate;
   const usage = usageStats(v.hoursPerDay, v.lifetimeHours, preview.hourlyCost, v.powerWatts);
 
-  // Referencias expresadas como se ven en el formulario.
   const refPriceUsd = reference?.reference_price_usd ?? null;
   const refPrice = refPriceUsd == null ? null : inUsd ? refPriceUsd : usdRate > 0 ? round2(refPriceUsd * usdRate) : null;
   const refMaintenance =

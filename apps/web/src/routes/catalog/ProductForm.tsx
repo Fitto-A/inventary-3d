@@ -7,7 +7,6 @@ import { friendlyError, useSaveMutation, useSettings, useTable } from '../../lib
 import { useBusiness } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
 
-/** Alta o edición de un producto, con sus etiquetas. */
 export function ProductForm({
   product,
   onClose,

@@ -1,5 +1,3 @@
-// Cotización oficial del dólar en pesos argentinos, para comparar con el "dólar de costeo".
-
 export const OFFICIAL_USD_URL = 'https://dolarapi.com/v1/dolares/oficial';
 export const RATE_ALERT_THRESHOLD = 0.05;
 

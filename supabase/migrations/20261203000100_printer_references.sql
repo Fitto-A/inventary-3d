@@ -2,8 +2,6 @@
 -- "dólar de costeo" por negocio, porcentaje de fallas, horas de uso por día,
 -- catálogo de modelos con precios locales y kWh de referencia por moneda.
 
--- Impresoras ---------------------------------------------------------------------
-
 -- Las impresoras ya cargadas quedan con 0 % de fallas para que su costo no cambie;
 -- las nuevas arrancan con 5 %.
 alter table public.printers
@@ -11,8 +9,6 @@ alter table public.printers
   add column failure_pct numeric(5, 2) not null default 0 check (failure_pct >= 0 and failure_pct <= 100),
   add column hours_per_day numeric(4, 2) not null default 6 check (hours_per_day >= 0 and hours_per_day <= 24);
 alter table public.printers alter column failure_pct set default 5;
-
--- Parámetros del negocio ---------------------------------------------------------
 
 alter table public.business_settings
   add column usd_rate numeric(14, 4) not null default 0 check (usd_rate >= 0),
@@ -22,8 +18,6 @@ update public.business_settings s
 set usd_rate = 1
 from public.businesses b
 where b.id = s.business_id and b.currency = 'USD';
-
--- Referencias por moneda ---------------------------------------------------------
 
 create table public.cost_references (
   currency char(3) primary key,
@@ -39,7 +33,6 @@ create policy "todos leen las referencias de costo" on public.cost_references
 insert into public.cost_references (currency, kwh_price, kwh_note, updated_on) values
   ('ARS', 320, 'EDEA, sep 2026, estimado con impuestos', '2026-12-03');
 
--- Valores iniciales de un negocio nuevo.
 create function private.apply_setting_references()
 returns trigger
 language plpgsql security definer set search_path = ''
@@ -93,8 +86,6 @@ $$;
 create trigger business_settings_usd_rate_guard before update on public.business_settings
   for each row execute function private.guard_usd_rate();
 
--- Catálogo de modelos ------------------------------------------------------------
-
 -- reference_price_usd pasa a ser el precio de referencia en Argentina expresado en
 -- USD. Los precios anteriores eran de EE. UU.: se vacían hasta relevarlos.
 alter table public.printer_models
@@ -116,8 +107,6 @@ set power_watts = excluded.power_watts,
     reference_price_usd = excluded.reference_price_usd;
 
 update public.printer_models set maintenance_per_hour_usd = 0.036 where technology = 'fdm';
-
--- Costo por hora -----------------------------------------------------------------
 
 -- (precio local / vida útil + energía + mantenimiento) × (1 + fallas), salvo valor fijo.
 create or replace view public.printer_hourly_costs with (security_invoker = true) as

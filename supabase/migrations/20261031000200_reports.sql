@@ -1,5 +1,3 @@
--- Vistas para reportes y clientes.
-
 -- Una fila por línea de venta completada, con el descuento y las comisiones de la venta
 -- repartidos en proporción al importe de cada línea. Sumando net_amount por cualquier
 -- dimensión (producto, canal, color, cliente, mes) se obtiene lo facturado.
@@ -29,7 +27,6 @@ join public.sales s on s.id = si.sale_id and s.status = 'completed'
 left join public.variants v on v.id = si.variant_id
 left join public.products p on p.id = v.product_id;
 
--- Clientes con su resumen de compras.
 create view public.customer_summary with (security_invoker = true) as
 select
   c.id as customer_id,

@@ -24,7 +24,6 @@ export function formatNumber(value: number | null | undefined, locale = DEFAULT_
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
 }
 
-/** Minutos a "1 h 10 min". */
 export function formatMinutes(minutes: number): string {
   const total = Math.round(minutes);
   const h = Math.floor(total / 60);

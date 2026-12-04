@@ -169,7 +169,6 @@ export function ReportsPage() {
     return dimension === 'month' ? list.sort((a, b) => b.key.localeCompare(a.key)) : list.sort((a, b) => b.revenue - a.revenue);
   }, [data, dimension, names, business.locale]);
 
-  // Stock: valorización y productos sin movimiento.
   const unitCost = useMemo(() => new Map((productCosts.data ?? []).map((c) => [c.product_id, c.unit_cost ?? 0])), [productCosts.data]);
   const stockRows = (stock.data ?? []).filter((v) => v.on_hand > 0);
   const valueAtCost = stockRows.reduce((s, v) => s + v.on_hand * (unitCost.get(v.product_id) ?? 0), 0);

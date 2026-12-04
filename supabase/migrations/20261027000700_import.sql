@@ -88,7 +88,6 @@ begin
       using errcode = '22023';
   end if;
 
-  -- Listas ---------------------------------------------------------------------------
   for v_name in select jsonb_array_elements_text(coalesce(p_data #> '{lists,payment_methods}', '[]')) loop
     perform private.find_or_create(p_business_id, 'payment_methods', v_name);
   end loop;
@@ -109,7 +108,6 @@ begin
     perform private.find_or_create_color(p_business_id, v_item ->> 'name', v_item ->> 'code');
   end loop;
 
-  -- Costos: impresora, insumos y rollos ---------------------------------------------
   if jsonb_typeof(p_data -> 'printer') = 'object' then
     update public.printers set is_default = false where business_id = p_business_id;
     insert into public.printers (business_id, name, hourly_cost_override, is_default, notes)
@@ -130,7 +128,6 @@ begin
          coalesce((l ->> 'in_stock')::boolean, true), l ->> 'notes'
     from jsonb_array_elements(coalesce(p_data -> 'material_lots', '[]')) l;
 
-  -- Catálogo ---------------------------------------------------------------------------
   for v_item in select * from jsonb_array_elements(coalesce(p_data -> 'products', '[]')) loop
     insert into public.products (business_id, code, name, category_id, list_price, notes)
     values (p_business_id, v_item ->> 'code', v_item ->> 'name',
@@ -208,7 +205,6 @@ begin
     end if;
   end loop;
 
-  -- Documentos ---------------------------------------------------------------------------
   -- Referencias por SKU → variant_id.
   for v_item in select * from jsonb_array_elements(coalesce(p_data -> 'production', '[]')) loop
     select jsonb_agg(jsonb_build_object('variant_id', v.id, 'quantity', (x ->> 'quantity')::integer))

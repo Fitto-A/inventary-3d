@@ -26,7 +26,6 @@ alter table public.printer_models enable row level security;
 create policy "todos leen los modelos de impresora" on public.printer_models
   for select to authenticated using (true);
 
--- Tablas editables por los miembros.
 do $$
 declare
   t text;
@@ -64,7 +63,6 @@ create policy "owner/admin editan" on public.business_settings
   using (private.has_role(business_id, array['owner', 'admin']::public.member_role[]))
   with check (private.has_role(business_id, array['owner', 'admin']::public.member_role[]));
 
--- Documentos: sólo lectura.
 do $$
 declare
   t text;

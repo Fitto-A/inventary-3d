@@ -2,34 +2,23 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { Appearance, Platform, StyleSheet, useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-/**
- * Paleta de la app. Es el único lugar con colores: pantallas y componentes los toman de
- * `useTheme().colors` (o de `useTheme().styles`). Para cambiar la paleta, tocá solo estos dos objetos.
- */
+/** Único lugar con colores de la app: pantallas y componentes los toman de `useTheme()`. */
 const light = {
-  /** Violeta ciruela: el acento de las acciones. */
   brand: '#88498F',
   /** Marca como texto o ícono sobre fondo neutro. */
   brandText: '#743D7A',
   brandSoft: '#F7F0F8',
-  /**
-   * Secundario: topo cálido, para acciones opcionales o poco frecuentes (ej. "+ Fallidas")
-   * que tienen que verse tocables sin competir con el violeta. `accent` para rellenos y bordes,
-   * `accentText` para texto e íconos (A27E6F no llega a 4,5:1 sobre blanco).
-   */
+  /** Acciones secundarias. `accentText` existe porque `accent` no llega a 4,5:1 sobre blanco. */
   accent: '#A27E6F',
   accentText: '#86675A',
   accentSoft: '#F5EFEC',
-  /** Líneas de capa (como las de una pieza impresa en FDM) sobre brandSoft. */
   layer: 'rgba(136,73,143,0.2)',
-  /** Texto sobre `brand`. */
   onBrand: '#FFFFFF',
   canvas: '#F7F6F3',
   surface: '#FFFFFF',
   line: '#E7E5E0',
   ink: '#1C1917',
   muted: '#78716C',
-  /** Borde de las muestras de color de filamento. */
   swatchBorder: 'rgba(0,0,0,0.15)',
   success: '#307351',
   successSoft: '#E8F2EC',
@@ -129,7 +118,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 const STORAGE_KEY = 'inv3d-theme';
 
-/** Sin elección guardada se sigue al sistema. La elección se guarda en AsyncStorage. */
+/** Sin elección guardada se sigue al sistema. */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const system = useColorScheme();
   // undefined = todavía leyendo; null = seguir al sistema.

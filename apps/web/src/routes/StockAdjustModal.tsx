@@ -10,7 +10,6 @@ import { supabase } from '../lib/supabase';
 
 type Mode = 'count' | 'waste' | 'return' | 'transfer';
 
-/** Ajustes de inventario y transferencias entre ubicaciones de una variante. */
 export function StockAdjustModal({ variant, onClose }: { variant: VariantStockRow; onClose: () => void }) {
   const business = useBusiness();
   const locations = useTable('locations');

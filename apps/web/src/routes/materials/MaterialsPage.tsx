@@ -46,8 +46,6 @@ export function MaterialsPage() {
   );
 }
 
-// Filamento ---------------------------------------------------------------------------------
-
 function FilamentTab() {
   const business = useBusiness();
   const materials = useTable('materials');

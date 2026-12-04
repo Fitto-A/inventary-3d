@@ -7,10 +7,7 @@ import { today, useSaveMutation, useTable } from '../../lib/data';
 import { useBusiness } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
 
-/**
- * Registrar la producción de una variante sin salir de la venta: el carrito queda como está
- * y, al guardar, el stock se actualiza y la venta se puede registrar.
- */
+/** Permite producir lo que falta sin salir de la venta ni perder el carrito. */
 export function QuickProductionModal({
   variant,
   missing,

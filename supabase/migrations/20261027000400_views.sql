@@ -120,7 +120,7 @@ select
 from public.stock_movements m
 group by m.business_id, m.variant_id, m.location_id;
 
--- Estado de stock de cada variante: lo que la planilla mostraba en la hoja STOCK.
+-- Estado de stock de cada variante (la hoja STOCK de la planilla).
 create view public.variant_stock with (security_invoker = true) as
 with mv as (
   select
@@ -183,8 +183,6 @@ select
     else 'ok'
   end as status
 from base;
-
--- Reportes ------------------------------------------------------------------------------
 
 create view public.sales_monthly with (security_invoker = true) as
 select

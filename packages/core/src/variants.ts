@@ -24,7 +24,6 @@ export interface ProductOption {
 }
 
 export interface VariantChoice {
-  /** Identifica la línea: el id de la variante o, si es nueva, producto + colores. */
   key: string;
   /** null = combinación nueva; se crea al guardar. */
   variant_id: string | null;

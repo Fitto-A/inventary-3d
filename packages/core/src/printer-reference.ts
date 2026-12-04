@@ -1,5 +1,3 @@
-// Valores de referencia de una impresora, tomados del catálogo de modelos.
-
 import type { Tables } from './database.types';
 
 export const DEFAULT_FAILURE_PCT = 5;
@@ -20,7 +18,6 @@ export interface PrinterDraft {
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
-/** El modelo elegido o, sin plantilla, el genérico de la tecnología. */
 export function findReferenceModel(models: PrinterModel[], modelId: string | null, technology: PrinterModel['technology']) {
   return models.find((m) => m.id === modelId) ?? models.find((m) => m.brand === 'Genérica' && m.technology === technology);
 }

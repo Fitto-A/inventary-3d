@@ -86,7 +86,6 @@ export function recipeCost(r: RecipeCostInput): RecipeCostBreakdown {
   };
 }
 
-/** Costo por gramo: promedio de los lotes en stock, o de todos si no hay ninguno en stock. */
 export function materialUnitCost(lots: { price: number; quantity: number; inStock: boolean }[]): number | null {
   const pool = lots.some((l) => l.inStock) ? lots.filter((l) => l.inStock) : lots;
   if (pool.length === 0) return null;
@@ -98,7 +97,6 @@ export function margin(price: number, cost: number): number | null {
   return price > 0 ? (price - cost) / price : null;
 }
 
-/** Precio necesario para alcanzar un margen objetivo. */
 export function suggestedPrice(cost: number, targetMargin: number): number | null {
   return targetMargin < 1 ? cost / (1 - targetMargin) : null;
 }

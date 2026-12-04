@@ -22,7 +22,6 @@ export default function RootLayout() {
 function Root() {
   const { colors, styles, scheme } = useTheme();
 
-  // Encabezados, tab bar y fondos de pantalla de React Navigation con los colores de la paleta.
   const navigationTheme = useMemo(() => {
     const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
     return {

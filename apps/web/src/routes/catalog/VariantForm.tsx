@@ -10,7 +10,6 @@ import { supabase } from '../../lib/supabase';
 
 export { ColorSwatch };
 
-/** Alta o edición de una variante: colores en orden, SKU sugerido, aviso de stock y ubicación. */
 export function VariantForm({
   product,
   variant,

@@ -22,12 +22,9 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 
-# Sin -Web ni -Mobile se levantan las dos.
 if (-not $Web -and -not $Mobile) { $Web = $true; $Mobile = $true }
 
 function Write-Step($text) { Write-Host "`n> $text" -ForegroundColor Magenta }
-
-# Requisitos -------------------------------------------------------------------------------
 
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
   Write-Host 'Falta Node.js (versión 20 o más nueva): https://nodejs.org' -ForegroundColor Red
@@ -49,8 +46,6 @@ if ($missing) {
   exit 1
 }
 
-# Panel web --------------------------------------------------------------------------------
-
 $webWindow = $null
 if ($Web) {
   if ($Mobile) {
@@ -65,8 +60,6 @@ if ($Web) {
   }
 }
 
-# App móvil --------------------------------------------------------------------------------
-
 try {
   Write-Step 'Expo: escaneá el QR con Expo Go. Teclas: a = Android, w = web, r = recargar, Ctrl+C = salir'
   $expoArgs = @('run', 'start', '-w', '@inv3d/mobile')
@@ -74,7 +67,6 @@ try {
   npm @expoArgs
 }
 finally {
-  # Al salir de Expo se cierra también la ventana del panel web, con su servidor.
   if ($webWindow -and -not $webWindow.HasExited) {
     Write-Step 'Cerrando el panel web...'
     taskkill /PID $webWindow.Id /T /F | Out-Null

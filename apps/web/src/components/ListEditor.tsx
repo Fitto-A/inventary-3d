@@ -22,11 +22,7 @@ export interface Column {
 
 type Row = Record<string, unknown> & { id: string };
 
-/**
- * Tabla editable para listas simples (insumos, canales, medios de pago, ubicaciones,
- * categorías, colores, etiquetas). `exclusive` es un campo booleano que sólo puede estar
- * activo en una fila (ej.: ubicación por defecto).
- */
+/** `exclusive` es un campo booleano que sólo puede estar activo en una fila (ej. ubicación por defecto). */
 export function ListEditor<T extends TableName>({
   table,
   title,

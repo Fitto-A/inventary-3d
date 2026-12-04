@@ -79,7 +79,7 @@ export function Stepper({ value, onChange, min = 0 }: { value: number; onChange:
   );
 }
 
-/** [fondo, texto] de cada estado de stock, tomados de la paleta. */
+/** [fondo, texto] */
 const STATUS_TONES: Record<StockStatus, [keyof Palette, keyof Palette]> = {
   ok: ['successSoft', 'success'],
   low: ['warningSoft', 'warning'],
@@ -114,7 +114,6 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
   );
 }
 
-/** Botón de sol/luna para pasar de tema claro a oscuro y al revés. */
 export function ThemeToggle() {
   const { colors, scheme, toggle } = useTheme();
   const label = scheme === 'dark' ? 'Tema claro' : 'Tema oscuro';

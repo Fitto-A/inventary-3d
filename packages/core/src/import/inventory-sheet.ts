@@ -80,8 +80,6 @@ export interface ParsedWorkbook {
 
 export class WorkbookFormatError extends Error {}
 
-// Utilidades de lectura -----------------------------------------------------------------
-
 export function normalizeText(value: string): string {
   return value
     .normalize('NFD')
@@ -146,7 +144,6 @@ function findSheet(wb: WorkbookData, ...names: string[]): SheetMatrix | null {
 }
 
 interface Table {
-  /** Índice (0) de la fila de encabezados. */
   headerRow: number;
   rows: { index: number; get: (header: string) => Cell | undefined }[];
 }
@@ -208,8 +205,6 @@ const ORDER_STATUS: Record<string, ImportPayload['orders'][number]['status']> = 
 
 const DISCOUNT_SKU = 'DESC';
 
-// Parser -----------------------------------------------------------------------------------
-
 export function parseInventoryWorkbook(wb: WorkbookData): ParsedWorkbook {
   const warnings: ImportIssue[] = [];
   const warn = (sheet: string, message: string, row?: number) =>
@@ -230,7 +225,7 @@ export function parseInventoryWorkbook(wb: WorkbookData): ParsedWorkbook {
     legacy: [],
   };
 
-  // LISTAS ----------------------------------------------------------------------------------
+  // LISTAS
   const listas = findSheet(wb, 'LISTAS');
   if (listas) {
     const t = readTable(listas, ['medios de pago']);
@@ -244,7 +239,7 @@ export function parseInventoryWorkbook(wb: WorkbookData): ParsedWorkbook {
     warn('LISTAS', 'No se encontró la hoja; se usan las listas por defecto.');
   }
 
-  // Materia prima: insumos, impresora y rollos --------------------------------------------
+  // Materia prima: insumos, impresora y rollos
   const supplyById = new Map<number, string>();
   const mp = findSheet(wb, 'Materia prima');
   if (mp) {
@@ -287,7 +282,7 @@ export function parseInventoryWorkbook(wb: WorkbookData): ParsedWorkbook {
     warn('Materia prima', 'No se encontró la hoja; los costos de material quedan en 0.');
   }
 
-  // PRODUCTOS --------------------------------------------------------------------------------
+  // PRODUCTOS
   const productosSheet = findSheet(wb, 'PRODUCTOS');
   if (!productosSheet) throw new WorkbookFormatError('Falta la hoja PRODUCTOS.');
   const productos = readTable(productosSheet, ['codigo', 'producto']);
@@ -325,7 +320,7 @@ export function parseInventoryWorkbook(wb: WorkbookData): ParsedWorkbook {
     productByName.set(normalizeText(name), code);
   }
 
-  // COSTOS → recetas -------------------------------------------------------------------------
+  // COSTOS → recetas
   const costos = findSheet(wb, 'COSTOS');
   const costTable = costos ? readTable(costos, ['id', 'nombre', 'unidades por placa']) : null;
   if (!costTable) {
@@ -372,7 +367,7 @@ export function parseInventoryWorkbook(wb: WorkbookData): ParsedWorkbook {
     }
   }
 
-  // STOCK → variantes -------------------------------------------------------------------------
+  // STOCK → variantes
   const stockSheet = findSheet(wb, 'STOCK');
   if (!stockSheet) throw new WorkbookFormatError('Falta la hoja STOCK.');
   const stock = readTable(stockSheet, ['sku', 'codigo producto']);
@@ -431,7 +426,7 @@ export function parseInventoryWorkbook(wb: WorkbookData): ParsedWorkbook {
 
   const priceOfSku = (sku: string) => payload.products.find((p) => p.code === productOfSku.get(sku))?.list_price ?? 0;
 
-  // PRODUCCION ------------------------------------------------------------------------------------
+  // PRODUCCION
   const prodSheet = findSheet(wb, 'PRODUCCION', 'PRODUCCIÓN');
   const prod = prodSheet ? readTable(prodSheet, ['fecha', 'sku', 'cantidad']) : null;
   if (!prod) warn('PRODUCCION', 'No se encontró la hoja o sus encabezados.');
@@ -458,7 +453,7 @@ export function parseInventoryWorkbook(wb: WorkbookData): ParsedWorkbook {
   }
   payload.production = [...runs.values()].sort((a, b) => a.produced_on.localeCompare(b.produced_on));
 
-  // VENTAS -------------------------------------------------------------------------------------------
+  // VENTAS
   const ventasSheet = findSheet(wb, 'VENTAS');
   const ventas = ventasSheet ? readTable(ventasSheet, ['n° venta', 'fecha', 'sku']) : null;
   if (!ventas) warn('VENTAS', 'No se encontró la hoja o sus encabezados.');
@@ -518,7 +513,7 @@ export function parseInventoryWorkbook(wb: WorkbookData): ParsedWorkbook {
     payload.sales.push(sale);
   }
 
-  // PEDIDOS ------------------------------------------------------------------------------------------
+  // PEDIDOS
   const pedidosSheet = findSheet(wb, 'PEDIDOS');
   const pedidos = pedidosSheet ? readTable(pedidosSheet, ['n° pedido', 'fecha', 'sku']) : null;
   const orders = new Map<number, ImportPayload['orders'][number] & { statuses: string[] }>();
@@ -571,7 +566,7 @@ export function parseInventoryWorkbook(wb: WorkbookData): ParsedWorkbook {
     payload.orders.push(order);
   }
 
-  // RESUMEN: histórico previo -----------------------------------------------------------------------
+  // RESUMEN: histórico previo
   const resumen = findSheet(wb, 'RESUMEN');
   if (resumen) {
     const valueOf = (label: string) => {

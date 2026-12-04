@@ -4,7 +4,6 @@ import { CircleAlert, LoaderCircle, Moon, Pencil, Search, Sun, Trash2 } from 'lu
 import { STOCK_STATUS_LABELS, type StockStatus } from '@inv3d/core';
 import { useTheme } from '../lib/theme';
 
-/** Botón para pasar de tema claro a oscuro y al revés. */
 export function ThemeToggle({ withLabel, className }: { withLabel?: boolean; className?: string }) {
   const { theme, toggle } = useTheme();
   const Icon = theme === 'dark' ? Sun : Moon;
@@ -17,17 +16,10 @@ export function ThemeToggle({ withLabel, className }: { withLabel?: boolean; cla
   );
 }
 
-/**
- * primary: la acción principal de la pantalla. outline: agregar algo (borde y texto violeta),
- * para que "+ Agregar" se distinga sin competir con la principal. secondary y ghost: el resto.
- */
+/** outline es para "+ Agregar": se distingue sin competir con la acción principal. */
 type ButtonVariant = 'primary' | 'outline' | 'secondary' | 'ghost' | 'danger';
 
-/**
- * `loading`: hay una acción en curso. Muestra un indicador de carga, bloquea el botón para
- * evitar doble envío y lo anuncia a lectores de pantalla (aria-busy). Se mantiene legible,
- * a diferencia de `disabled`, que lo apaga.
- */
+/** `loading` bloquea el botón para evitar el doble envío, sin apagarlo como `disabled`. */
 export function Button({
   variant = 'primary',
   className,
@@ -58,11 +50,6 @@ export function Button({
   );
 }
 
-/**
- * Botones de ícono para editar y eliminar, iguales en todo el panel: el lápiz siempre en el
- * color secundario y el tacho siempre en rojo. `label` es lo que leen los lectores de pantalla
- * y el tooltip (ej. "Editar pedido #12", "Quitar Popit estrella").
- */
 export function EditButton({ label, className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
   return (
     <button
@@ -115,7 +102,6 @@ export function Card({ className, children }: { className?: string; children: Re
   return <div className={clsx('rounded-2xl border border-line bg-surface', className)}>{children}</div>;
 }
 
-/** Encabezado de una sección dentro de una Card: título, ayuda opcional y acción a la derecha. */
 export function CardHeader({ title, hint, action }: { title: ReactNode; hint?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
@@ -157,7 +143,6 @@ export function StockBadge({ status }: { status: StockStatus }) {
   );
 }
 
-/** Número chico para la navegación y las pestañas: cuántas cosas esperan atención. */
 export function CountBadge({ count, tone = 'neutral' }: { count: number; tone?: 'neutral' | 'brand' | 'warning' }) {
   if (!count) return null;
   return (
@@ -204,7 +189,6 @@ export function ColorSwatch({ hex, className = 'size-4' }: { hex: string | null;
   );
 }
 
-/** Buscador con lupa, para filtrar listas. */
 export function SearchInput({
   value,
   onChange,
@@ -231,7 +215,6 @@ export function SearchInput({
   );
 }
 
-/** Varias cifras en una sola tarjeta, separadas por líneas. */
 export function Figures({ cols = 4, className, children }: { cols?: 3 | 4; className?: string; children: ReactNode }) {
   return (
     <Card
@@ -256,7 +239,6 @@ export function Figure({ label, value, hint, valueClassName }: { label: string; 
   );
 }
 
-/** Filtro rápido con cantidad: "Sin precio 3". */
 export function FilterChip({
   active,
   onClick,
@@ -299,7 +281,6 @@ export function FilterChip({
   );
 }
 
-/** Margen bajo (< 30 %), justo (< 50 %) o sano. */
 export const LOW_MARGIN = 0.3;
 
 export function marginTone(margin: number | null | undefined) {
@@ -330,10 +311,7 @@ export const COST_PARTS = [
 
 export type CostSplit = Record<(typeof COST_PARTS)[number]['key'], number>;
 
-/**
- * Barra fina: cuánto del precio se lleva cada parte del costo. Lo que queda sin pintar
- * (gris) es la ganancia. Sin precio, la barra muestra sólo la composición del costo.
- */
+/** Lo que queda sin pintar es la ganancia. Sin precio muestra sólo la composición del costo. */
 export function CostSplitBar({ split, price, className }: { split: CostSplit; price: number | null; className?: string }) {
   const cost = COST_PARTS.reduce((s, p) => s + Math.max(split[p.key], 0), 0);
   const rest = price != null ? Math.max(price - cost, 0) : 0;
@@ -352,7 +330,6 @@ export function LegendSwatch({ className }: { className: string }) {
   return <span className={clsx('inline-block size-2.5 shrink-0 rounded-full', className)} aria-hidden />;
 }
 
-/** Composición del costo a partir de una fila de la vista recipe_costs. */
 export function costSplit(r: {
   material_cost: number | null;
   machine_cost: number | null;
@@ -368,7 +345,6 @@ export function costSplit(r: {
   };
 }
 
-/** Barra de composición con su leyenda: cada parte con su monto y su parte del precio. */
 export function CostBreakdown({ split, price, format }: { split: CostSplit; price: number | null; format: (v: number) => string }) {
   const cost = COST_PARTS.reduce((s, p) => s + split[p.key], 0);
   const whole = price && price > 0 ? price : cost;
