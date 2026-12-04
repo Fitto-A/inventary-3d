@@ -8,6 +8,9 @@ export interface PrinterCostInput {
   powerWatts: number;
   maintenancePerHour: number;
   hourlyCostOverride?: number | null;
+  /** Precio de compra en USD; si está, reemplaza a purchasePrice. */
+  purchasePriceUsd?: number | null;
+  failurePct?: number;
 }
 
 export interface PrinterCostBreakdown {
@@ -16,19 +19,28 @@ export interface PrinterCostBreakdown {
   maintenancePerHour: number;
   hourlyCost: number;
   isOverridden: boolean;
+  purchasePriceLocal: number;
+  failurePerHour: number;
+  missingUsdRate: boolean;
 }
 
-export function printerHourlyCost(printer: PrinterCostInput, kwhPrice: number): PrinterCostBreakdown {
-  const amortizationPerHour = printer.lifetimeHours > 0 ? printer.purchasePrice / printer.lifetimeHours : 0;
+export function printerHourlyCost(printer: PrinterCostInput, kwhPrice: number, usdRate = 0): PrinterCostBreakdown {
+  const inUsd = printer.purchasePriceUsd != null;
+  const purchasePriceLocal = inUsd ? printer.purchasePriceUsd! * usdRate : printer.purchasePrice;
+  const amortizationPerHour = printer.lifetimeHours > 0 ? purchasePriceLocal / printer.lifetimeHours : 0;
   const energyPerHour = (printer.powerWatts / 1000) * kwhPrice;
-  const computed = amortizationPerHour + energyPerHour + printer.maintenancePerHour;
+  const base = amortizationPerHour + energyPerHour + printer.maintenancePerHour;
+  const failurePerHour = (base * (printer.failurePct ?? 0)) / 100;
   const isOverridden = printer.hourlyCostOverride != null;
   return {
     amortizationPerHour,
     energyPerHour,
     maintenancePerHour: printer.maintenancePerHour,
-    hourlyCost: isOverridden ? printer.hourlyCostOverride! : computed,
+    hourlyCost: isOverridden ? printer.hourlyCostOverride! : base + failurePerHour,
     isOverridden,
+    purchasePriceLocal,
+    failurePerHour,
+    missingUsdRate: inUsd && usdRate <= 0,
   };
 }
 
