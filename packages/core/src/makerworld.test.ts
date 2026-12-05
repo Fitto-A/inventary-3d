@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import { MakerWorldFormatError, makerWorldUrl, normalizeDesign, parseMakerWorldUrl } from './makerworld';
+import { importedRecipe, matchMaterial, selectPlates, suggestProductCode, sumPlates } from './makerworld-recipe';
+
+const plate = (prediction: number, weight: number) => ({
+  prediction, weight, filaments: [{ id: '1', type: 'PLA', color: '#000000', usedG: String(weight) }],
+});
+const raw = {
+  id: 3500759, title: 'Christmas Scalloped Tray - Decorative Platter', license: 'Standard Digital File License',
+  coverUrl: 'https://makerworld.bblmw.com/cover.jfif', designCreator: { name: 'Prin3DLab' }, defaultInstanceId: 3999139,
+  instances: [
+    { id: 3999139, profileId: 1097455908, title: '0.2mm layer', extention: { modelInfo: { compatibility: { devProductName: 'X2D' }, plates: [plate(6485, 42)] } } },
+    { id: 4064581, profileId: 1121880032, title: 'A1 Mini PLA', extention: {
+      modelInfo: { compatibility: { devProductName: 'A1 mini' }, plates: [plate(5235, 42)] },
+      otherCompatibilityModelInfo: [{ devProductName: 'A2L', modelInfo: { plates: [plate(5378, 42)] } }],
+    } },
+  ],
+};
+const link = 'https://makerworld.com/es/models/3500759-christmas-scalloped-tray-decorative-platter#profileId-4064581';
+const design = () => normalizeDesign(raw, parseMakerWorldUrl(link)!);
+const profile = () => design().profiles.find((p) => p.id === 4064581)!;
+
+describe('parseMakerWorldUrl', () => {
+  it('lee diseño y perfil', () => expect(parseMakerWorldUrl(link)).toEqual({ designId: 3500759, instanceId: 4064581 }));
+  it.each([
+    'https://makerworld.com/models/3500759',
+    '  https://www.makerworld.com/en/models/3500759-x?from=search ',
+    'https://makerworld.com/pt-BR/models/3500759',
+  ])('acepta %s', (u) => expect(parseMakerWorldUrl(u)).toEqual({ designId: 3500759, instanceId: null }));
+  it.each([
+    '', 'hola', 'https://makerworld.com.evil.com/models/1', 'https://evil.com/makerworld.com/models/1',
+    'https://makerworld.com/es/@usuario', 'ftp://makerworld.com/models/1',
+  ])('rechaza %s', (u) => expect(parseMakerWorldUrl(u)).toBeNull());
+});
+
+describe('normalizeDesign', () => {
+  it('reduce el ejemplo', () => {
+    expect(design()).toMatchObject({ designId: 3500759, creator: 'Prin3DLab', selectedProfileId: 4064581 });
+    expect(profile().plates).toEqual([{ minutes: 87.25, grams: 42, filaments: [{ type: 'PLA', color: '#000000', grams: 42 }] }]);
+    expect(profile().variants.map((v) => v.printer)).toEqual(['A2L']);
+  });
+  it('sin perfil en el link usa el predeterminado', () =>
+    expect(normalizeDesign(raw, { designId: 3500759, instanceId: null }).selectedProfileId).toBe(3999139));
+  it.each([null, {}, { title: 'x', instances: [] }, '<html>'])('rechaza %j', (bad) =>
+    expect(() => normalizeDesign(bad, { designId: 1, instanceId: null })).toThrow(MakerWorldFormatError));
+  it('arma la url canónica', () =>
+    expect(makerWorldUrl(3500759, 4064581)).toBe('https://makerworld.com/en/models/3500759#profileId-4064581'));
+});
+
+describe('receta importada', () => {
+  it('elige las placas según la impresora', () => {
+    expect(selectPlates(profile(), 'a1 mini')).toMatchObject({ printer: 'A1 mini', matchesPrinter: true });
+    expect(sumPlates(selectPlates(profile(), 'A2L').plates).minutes).toBeCloseTo(5378 / 60);
+    expect(selectPlates(profile(), 'MK4S')).toMatchObject({ printer: 'A1 mini', matchesPrinter: false });
+    expect(selectPlates(profile(), null).matchesPrinter).toBe(false);
+  });
+  it('suma placas y divide por unidades', () => {
+    const totals = sumPlates([...profile().plates, ...profile().plates]);
+    expect(totals).toMatchObject({ grams: 84, filamentCount: 1, byType: [{ type: 'PLA', grams: 84 }] });
+    expect(importedRecipe(totals, 4, { PLA: 'm1' })).toEqual({
+      units_per_plate: 4, plate_minutes: 174.5, materials: [{ material_id: 'm1', grams: 21, waste_grams: 0 }],
+    });
+  });
+  it('junta tipos asignados al mismo material', () => {
+    const r = importedRecipe({ minutes: 10, byType: [{ type: 'PLA', grams: 10 }, { type: 'PLA-CF', grams: 5 }] }, 1, { PLA: 'm1', 'PLA-CF': 'm1' });
+    expect(r.materials).toEqual([{ material_id: 'm1', grams: 15, waste_grams: 0 }]);
+  });
+  it('no arma recetas incompletas', () => {
+    const ok = { minutes: 10, byType: [{ type: 'PLA', grams: 10 }] };
+    expect(() => importedRecipe(ok, 0, { PLA: 'm1' })).toThrow(/unidades/i);
+    expect(() => importedRecipe({ ...ok, minutes: 0 }, 1, { PLA: 'm1' })).toThrow(/tiempo/i);
+    expect(() => importedRecipe({ minutes: 10, byType: [] }, 1, {})).toThrow(/gramos/i);
+    expect(() => importedRecipe(ok, 1, {})).toThrow(/material/i);
+  });
+  it('sugiere material y código', () => {
+    expect(matchMaterial('PLA', [{ id: 'm1', name: ' pla ' }])).toBe('m1');
+    expect(matchMaterial('PETG', [{ id: 'm1', name: 'PLA' }])).toBe('');
+    expect(suggestProductCode('Christmas Scalloped Tray')).toBe('CHRISTMASSCA');
+  });
+});

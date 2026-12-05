@@ -4,6 +4,8 @@ export * from './exchange';
 export * from './format';
 export * from './import/inventory-sheet';
 export * from './import/workbook';
+export * from './makerworld';
+export * from './makerworld-recipe';
 export * from './printer-reference';
 export * from './schemas';
 export * from './sku';
