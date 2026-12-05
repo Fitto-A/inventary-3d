@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Calculator, Pencil, Plus } from 'lucide-react';
+import { ArrowLeft, Calculator, ExternalLink, Pencil, Plus } from 'lucide-react';
 import clsx from 'clsx';
 import { formatMoney, formatPercent, type Tables } from '@inv3d/core';
 import { TableShell, Td, Th } from '../../components/forms';
@@ -80,6 +80,14 @@ export function ProductPage() {
         description={`${product.code}${product.active ? '' : ' · inactivo'}${product.description ? ` · ${product.description}` : ''}`}
         actions={
           <>
+            {product.source_url && (
+              <a href={product.source_url} target="_blank" rel="noreferrer">
+                <Button variant="secondary">
+                  <ExternalLink className="size-4" />
+                  Ver en MakerWorld
+                </Button>
+              </a>
+            )}
             <Link to={`/costos/${product.id}`}>
               <Button variant="secondary">
                 <Calculator className="size-4" />

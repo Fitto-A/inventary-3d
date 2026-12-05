@@ -1,11 +1,12 @@
-import { useState } from 'react';
-import { productSchema, type Tables } from '@inv3d/core';
+import { useRef, useState } from 'react';
+import { productSchema, suggestProductCode, type Tables } from '@inv3d/core';
 import { Checkbox, Field, Modal, NumberInput, Select, Textarea } from '../../components/forms';
 import { Options } from '../../components/pickers';
 import { Button, ErrorMessage, Input } from '../../components/ui';
 import { friendlyError, useSaveMutation, useSettings, useTable } from '../../lib/data';
 import { useBusiness } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
+import { MakerWorldLink, MakerWorldRecipe, useMakerWorldImport } from './MakerWorldImport';
 
 /** Alta o edición de un producto, con sus etiquetas. */
 export function ProductForm({
@@ -35,6 +36,17 @@ export function ProductForm({
   const [withVariant, setWithVariant] = useState(true);
   const [selectedTags, setSelectedTags] = useState<string[] | null>(null);
 
+  // Lo autocompletado por una importación anterior se puede reemplazar; lo escrito a mano, no.
+  const filled = useRef({ code: '', name: '' });
+  const importer = useMakerWorldImport((design, filamentCount) => {
+    const previous = filled.current;
+    const next = { code: suggestProductCode(design.title), name: design.title };
+    filled.current = next;
+    setCode((v) => (!v || v === previous.code ? next.code : v));
+    setName((v) => (!v || v === previous.name ? next.name : v));
+    if (filamentCount > 1) setColorSlots((v) => v || filamentCount);
+  });
+
   const currentTags = selectedTags ?? (productTags.data ?? []).filter((t) => t.product_id === product?.id).map((t) => t.tag_id);
   const groups = [...new Set((tags.data ?? []).map((t) => t.tag_group))];
 
@@ -58,6 +70,20 @@ export function ProductForm({
       list_price: parsed.data.list_price ?? null,
       active,
     };
+
+    const imported = product ? null : importer.toSave();
+    if (imported) {
+      // Producto y receta juntos, en una sola transacción.
+      const { data, error } = await supabase.rpc('create_product_with_recipe', {
+        p_business_id: business.id,
+        p_product: { ...values, source_url: imported.source_url },
+        p_recipe: imported.recipe,
+        p_tag_ids: selectedTags ?? [],
+        p_with_variant: withVariant,
+      });
+      if (error) throw new Error(friendlyError(error.message));
+      return data;
+    }
 
     let id = product?.id;
     if (id) {
@@ -96,6 +122,7 @@ export function ProductForm({
   return (
     <Modal
       open
+      size={product ? 'md' : 'lg'}
       title={product ? `Editar ${product.name}` : 'Nuevo producto'}
       onClose={onClose}
       footer={
@@ -103,13 +130,14 @@ export function ProductForm({
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
-          <Button loading={save.isPending} onClick={() => save.mutate(undefined)}>
+          <Button loading={save.isPending} disabled={importer.fetching} onClick={() => save.mutate(undefined)}>
             Guardar
           </Button>
         </>
       }
     >
       <div className="space-y-4">
+        {!product && <MakerWorldLink importer={importer} />}
         <div className="grid grid-cols-3 gap-3">
           <Field label="Código" hint="Corto, para el SKU">
             <Input value={code} maxLength={12} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="PULPO" />
@@ -178,6 +206,8 @@ export function ProductForm({
             </div>
           </Field>
         ))}
+
+        {!product && <MakerWorldRecipe importer={importer} />}
 
         <Field label="Descripción">
           <Textarea value={description} onChange={(e) => setDescription(e.target.value)} />
