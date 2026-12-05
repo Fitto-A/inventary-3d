@@ -988,6 +988,7 @@ export type Database = {
           list_price: number | null
           name: string
           notes: string | null
+          source_url: string | null
           updated_at: string
         }
         Insert: {
@@ -1005,6 +1006,7 @@ export type Database = {
           list_price?: number | null
           name: string
           notes?: string | null
+          source_url?: string | null
           updated_at?: string
         }
         Update: {
@@ -1022,6 +1024,7 @@ export type Database = {
           list_price?: number | null
           name?: string
           notes?: string | null
+          source_url?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -2028,6 +2031,16 @@ export type Database = {
           p_variant_id: string
         }
         Returns: undefined
+      }
+      create_product_with_recipe: {
+        Args: {
+          p_business_id: string
+          p_product: Json
+          p_recipe: Json
+          p_tag_ids?: string[]
+          p_with_variant?: boolean
+        }
+        Returns: string
       }
       create_business: {
         Args: {
