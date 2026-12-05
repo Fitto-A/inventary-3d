@@ -1,5 +1,3 @@
--- Clientes, movimientos de stock, producción, ventas y pedidos.
---
 -- El stock NO se guarda como número: es la suma de stock_movements. Los movimientos
 -- no se editan ni se borran; para corregir se registra un movimiento nuevo.
 
@@ -20,7 +18,6 @@ create index customers_name_idx on public.customers (business_id, lower(name));
 create trigger customers_touch before update on public.customers
   for each row execute function private.touch_updated_at();
 
--- Numeración correlativa por negocio y tipo de documento.
 create table private.document_counters (
   business_id uuid not null references public.businesses (id) on delete cascade,
   doc_type text not null,
@@ -38,15 +35,13 @@ as $$
   returning c.last_number;
 $$;
 
--- Movimientos de stock ------------------------------------------------------------
-
 create type public.stock_movement_kind as enum (
-  'initial',      -- stock inicial / migración
-  'production',   -- impresión registrada
-  'sale',         -- venta
-  'sale_void',    -- anulación de venta (devuelve el stock)
-  'return',       -- devolución de un cliente
-  'adjustment',   -- ajuste de inventario (conteo)
+  'initial',
+  'production',
+  'sale',
+  'sale_void',
+  'return',
+  'adjustment',
   'waste',        -- rotura, regalo, muestra
   'transfer'      -- cambio de ubicación (dos movimientos: - origen, + destino)
 );
@@ -70,8 +65,6 @@ create table public.stock_movements (
 );
 create index stock_movements_variant_idx on public.stock_movements (business_id, variant_id);
 create index stock_movements_reference_idx on public.stock_movements (reference_type, reference_id);
-
--- Producción ------------------------------------------------------------------------
 
 create table public.production_runs (
   id uuid primary key default gen_random_uuid(),
@@ -103,8 +96,6 @@ create table public.production_items (
   foreign key (business_id, location_id) references public.locations (business_id, id)
 );
 create index production_items_variant_idx on public.production_items (variant_id);
-
--- Ventas ------------------------------------------------------------------------------
 
 create type public.sale_status as enum ('completed', 'voided');
 
@@ -158,8 +149,6 @@ create table public.sale_items (
 );
 create index sale_items_sale_idx on public.sale_items (sale_id);
 create index sale_items_variant_idx on public.sale_items (variant_id);
-
--- Pedidos / encargos -------------------------------------------------------------------
 
 create type public.order_status as enum ('pending', 'in_production', 'ready', 'delivered', 'cancelled');
 
@@ -232,7 +221,7 @@ create trigger orders_number before insert on public.orders
 create trigger orders_touch before update on public.orders
   for each row execute function private.touch_updated_at();
 
--- Histórico previo (lo que en la planilla era "ANTES DE ESTA PLANILLA") ----------------
+-- Histórico previo (lo que en la planilla era "ANTES DE ESTA PLANILLA").
 
 create table public.legacy_totals (
   id uuid primary key default gen_random_uuid(),

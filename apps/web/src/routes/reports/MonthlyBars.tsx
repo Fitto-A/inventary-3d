@@ -1,9 +1,6 @@
 import { useState } from 'react';
 import clsx from 'clsx';
 
-// Columnas de facturación por mes: una sola serie, sin leyenda (el título la nombra),
-// columnas finas con borde redondeado arriba, grilla de 1px y tooltip por columna.
-
 function niceMax(value: number): number {
   if (value <= 0) return 1;
   const exp = 10 ** Math.floor(Math.log10(value));

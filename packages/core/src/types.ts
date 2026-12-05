@@ -1,7 +1,3 @@
-// Tipos de las vistas y tablas que consumen las apps.
-// Cuando haya un proyecto de Supabase vinculado, se reemplazan por los tipos generados
-// (`npm run db:types`) y estas interfaces pasan a derivarse de ellos.
-
 import type { StockStatus } from './stock';
 
 export type MemberRole = 'owner' | 'admin' | 'operator';

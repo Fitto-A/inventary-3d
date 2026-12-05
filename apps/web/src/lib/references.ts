@@ -1,5 +1,3 @@
-// Valores de referencia para costos: catálogo de impresoras, kWh por moneda y cotización.
-
 import { useQuery } from '@tanstack/react-query';
 import { fetchOfficialUsdRate } from '@inv3d/core';
 import { useBusiness } from './session';
@@ -18,7 +16,6 @@ export function usePrinterModels() {
   });
 }
 
-/** Referencias de la moneda del negocio, o null si no hay. */
 export function useCostReference() {
   const business = useBusiness();
   return useQuery({

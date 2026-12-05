@@ -3,9 +3,8 @@ import { AccessibilityInfo, Animated, Text, View, useWindowDimensions } from 're
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../lib/theme';
 
-// Igual que en el panel web: el nombre de la app "se imprime" capa por capa de abajo hacia
-// arriba, una sola vez, con un cabezal que marca la capa actual. Sin animación si el sistema
-// pide reducir el movimiento.
+// Misma animación que el panel web: el nombre se "imprime" una sola vez. Se omite si el
+// sistema pide reducir el movimiento.
 
 const LAYERS = 18;
 const DURATION = 900;
@@ -15,7 +14,6 @@ const stepped = (t: number) => Math.floor(t * LAYERS) / LAYERS;
 const HEIGHT = 300;
 const LINE_GAP = 5;
 
-/** Líneas horizontales cada `gap` px, de `thickness` px, del color dado. */
 function Lines({ color, gap, thickness, offset = 0, height }: { color: string; gap: number; thickness: number; offset?: number; height: number }) {
   const count = Math.ceil(height / gap);
   return (
@@ -31,7 +29,7 @@ export function PrintedHero() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  // "Capas" ocupa unas 3 veces el tamaño de letra: que entre en el ancho con margen.
+  // "Capas" ocupa unas 3 veces el tamaño de letra.
   const wordSize = Math.min(96, Math.floor((width - 48) / 3.4));
   const wordLine = Math.round(wordSize * 0.88);
   const progress = useRef(new Animated.Value(0)).current;
@@ -63,7 +61,6 @@ export function PrintedHero() {
       <View style={{ flex: 1, backgroundColor: colors.brandSoft, overflow: 'hidden' }}>
         <Lines color={colors.layer} gap={LINE_GAP} thickness={1} height={height} />
         <View style={{ flex: 1, justifyContent: 'flex-end', paddingHorizontal: 24, paddingBottom: 24 }}>
-          {/* Texto "impreso": líneas del color del fondo encima de las letras dejan ver las capas. */}
           <View style={{ alignSelf: 'flex-start' }}>
             <Text style={{ color: colors.brand, fontSize: wordSize, lineHeight: wordLine, fontWeight: '900', letterSpacing: -2.5 }}>
               {'Capas\n3D'}

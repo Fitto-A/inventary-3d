@@ -3,43 +3,32 @@
 /* `dark:` de Tailwind sigue al tema elegido (data-theme en <html>), no solo al sistema. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/*
- * Paleta. Este es el único lugar donde viven los colores del panel: los componentes usan
- * las clases de Tailwind que salen de acá (bg-surface, text-ink, text-danger, bg-success-soft…).
- * El tema se elige en src/lib/theme.ts y se aplica antes de pintar con el script de index.html.
- *
- * Idea: grafito y aluminio de la impresora, con el naranja del filamento para lo que hay que hacer.
- */
+/* Paleta: único lugar con colores del panel. El tema se elige en src/lib/theme.ts. */
 :root {
   color-scheme: light;
 
-  --c-canvas: #eceef1; /* placa de aluminio */
+  --c-canvas: #eceef1;
   --c-surface: #ffffff;
   --c-raised: #f6f7f9; /* fondo de filas, chips y cabeceras dentro de una superficie */
   --c-line: #dadde3;
-  --c-ink: #17191e; /* grafito */
+  --c-ink: #17191e;
   --c-muted: #5d636e;
   --c-on-brand: #ffffff; /* texto sobre bg-brand-500 */
-  --c-backdrop: rgb(23 25 30 / 0.45); /* fondo detrás de modales y menús */
+  --c-backdrop: rgb(23 25 30 / 0.45);
 
   /* Escala de marca: 50–200 son fondos suaves, 500–600 rellenos, 700 texto sobre fondo neutro. */
   --c-brand-50: #f7f0f8;
   --c-brand-100: #efe1f1;
   --c-brand-200: #dcc0e0;
-  --c-brand-500: #88498f; /* violeta ciruela: el acento de las acciones */
+  --c-brand-500: #88498f;
   --c-brand-600: #743d7a;
   --c-brand-700: #5e3163;
 
-  /*
-   * Secundario: topo cálido, para acciones opcionales o poco frecuentes (ej. "+ Anotar fallidas")
-   * que tienen que verse tocables sin competir con el violeta. accent para rellenos y bordes,
-   * accent-text para texto e íconos (A27E6F no llega a 4,5:1 sobre blanco), accent-soft para fondos.
-   */
+  /* Secundario para acciones opcionales. accent-text existe porque accent no llega a 4,5:1 sobre blanco. */
   --c-accent: #a27e6f;
   --c-accent-text: #86675a;
   --c-accent-soft: #f5efec;
 
-  /* Líneas de capa: el trazo del filamento en el panel de impresión. */
   --c-layer: rgb(136 73 143 / 0.2);
 
   /* Estados: el color base es para texto e íconos, -soft para fondos de avisos y badges. */
@@ -77,12 +66,12 @@
   --c-brand-50: #241a27;
   --c-brand-100: #33233a;
   --c-brand-200: #553a5b;
-  --c-brand-500: #9d5ea4; /* más claro que en el tema claro: se lee sobre fondo oscuro */
+  --c-brand-500: #9d5ea4;
   --c-brand-600: #c69ccb;
   --c-brand-700: #dcbfe0;
 
   --c-accent: #a27e6f;
-  --c-accent-text: #b8978a; /* más claro: se lee sobre fondo oscuro */
+  --c-accent-text: #b8978a;
   --c-accent-soft: #2a2421;
 
   --c-layer: rgb(180 125 187 / 0.16);
@@ -157,7 +146,6 @@ body {
   font-size: 15px;
 }
 
-/* Foco visible y consistente en todo lo que se puede usar con teclado. */
 :where(a, button, select, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--c-brand-500);
   outline-offset: 2px;
@@ -179,26 +167,20 @@ body {
   }
 }
 
-/* Títulos en la tipografía de display, con el ancho óptico que da su carácter. */
 .font-display {
   font-optical-sizing: auto;
   letter-spacing: -0.02em;
 }
 
-/*
- * Textura de líneas de capa (como las de una pieza impresa en FDM). Es el único adorno del panel:
- * se usa solo en la cola de impresión de Inicio y en la pantalla de ingreso.
- */
+/* Textura de capas: se usa solo en la cola de impresión de Inicio y en el ingreso. */
 .layer-lines {
   background-image: repeating-linear-gradient(to bottom, var(--c-layer) 0 1px, transparent 1px 5px);
 }
 
-/* Relleno de barra como capas depositadas: líneas de filamento con una separación mínima. */
 .layer-fill {
   background-image: repeating-linear-gradient(to bottom, var(--c-brand-500) 0 2px, transparent 2px 3px);
 }
 
-/* La cola de impresión "se imprime" de abajo hacia arriba al abrir Inicio. Una sola vez. */
 @keyframes print-up {
   from {
     clip-path: inset(100% 0 0 0);
@@ -212,7 +194,6 @@ body {
   animation: print-up 900ms steps(18, end) both;
 }
 
-/* Texto "impreso": el relleno son capas de filamento. Para el logotipo del ingreso. */
 .layer-text {
   background-image: repeating-linear-gradient(to bottom, var(--c-brand-500) 0 3px, transparent 3px 4px);
   -webkit-background-clip: text;
@@ -220,7 +201,6 @@ body {
   color: transparent;
 }
 
-/* Cabezal: la línea de la capa actual sube junto con print-up y desaparece al terminar. */
 @keyframes print-head {
   from {
     bottom: 0;

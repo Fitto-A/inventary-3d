@@ -126,7 +126,6 @@ export function CustomersPage() {
   );
 }
 
-/** Teléfono, Instagram y email como enlaces para escribirle al cliente. */
 function ContactLinks({ customer: c }: { customer: CustomerRow }) {
   const digits = c.phone?.replace(/\D/g, '') ?? '';
   const handle = c.instagram?.replace(/^@/, '').trim() ?? '';

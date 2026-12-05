@@ -4,10 +4,7 @@ import { normalizeText, resolveCombination, slotLabel, type VariantChoice } from
 import { useColors, useProducts, useVariantStock } from '../lib/data';
 import { Button, Card, Chip, Input, useTheme } from './ui';
 
-/**
- * Elegir producto y un color para cada parte. Si la combinación no existe todavía se marca
- * como nueva y la base la crea al registrar.
- */
+/** Una combinación que no existe todavía se marca como nueva y la base la crea al registrar. */
 export function CombinationPicker({ onPick }: { onPick: (choice: VariantChoice) => void }) {
   const { colors, styles } = useTheme();
   const stock = useVariantStock();
@@ -64,7 +61,6 @@ export function CombinationPicker({ onPick }: { onPick: (choice: VariantChoice) 
             active={single}
             onPress={() => {
               setSingle(true);
-              // Se conserva el color de la primera parte, si ya estaba elegido.
               setSlots((prev) => prev.map(() => prev[0] ?? null));
             }}
           />

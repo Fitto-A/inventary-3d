@@ -8,7 +8,6 @@ import { useBusiness } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
 import { MakerWorldLink, MakerWorldRecipe, useMakerWorldImport } from './MakerWorldImport';
 
-/** Alta o edición de un producto, con sus etiquetas. */
 export function ProductForm({
   product,
   onClose,

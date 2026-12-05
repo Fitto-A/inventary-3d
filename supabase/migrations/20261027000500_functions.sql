@@ -4,8 +4,6 @@
 -- (las tablas son de sólo lectura para los clientes). Así el panel web y la app móvil
 -- aplican exactamente las mismas reglas.
 
--- Alta de negocio --------------------------------------------------------------------
-
 create function private.seed_business_defaults(p_business_id uuid)
 returns void
 language plpgsql security definer set search_path = ''
@@ -81,8 +79,6 @@ begin
 end;
 $$;
 
--- Helpers internos -------------------------------------------------------------------
-
 create function private.default_location(p_business_id uuid)
 returns uuid
 language sql stable security definer set search_path = ''
@@ -102,8 +98,6 @@ as $$
   join public.product_costs pc on pc.product_id = v.product_id
   where v.id = p_variant_id;
 $$;
-
--- Producción -------------------------------------------------------------------------
 
 -- p_items: [{ "variant_id": uuid, "quantity": int, "failed_quantity": int?,
 --             "recipe_id": uuid?, "location_id": uuid? }]
@@ -166,8 +160,6 @@ begin
   return v_run_id;
 end;
 $$;
-
--- Ventas -----------------------------------------------------------------------------
 
 -- p_sale: { "sold_on": date?, "customer_id"?, "channel_id"?, "payment_method_id"?,
 --           "location_id"?, "discount_amount": numeric?, "notes"?, "order_id"?,
@@ -320,8 +312,6 @@ begin
 end;
 $$;
 
--- Ajustes y transferencias -----------------------------------------------------------
-
 create function public.adjust_stock(
   p_business_id uuid,
   p_variant_id uuid,
@@ -386,8 +376,6 @@ begin
 end;
 $$;
 
--- Pedidos ----------------------------------------------------------------------------
-
 -- Entrega un pedido: crea la venta con sus ítems y lo marca como entregado.
 create function public.deliver_order(
   p_order_id uuid,
@@ -439,8 +427,6 @@ begin
   return v_result;
 end;
 $$;
-
--- Permisos ---------------------------------------------------------------------------
 
 revoke all on all functions in schema private from public, anon;
 grant execute on all functions in schema private to authenticated;

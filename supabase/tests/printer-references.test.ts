@@ -153,7 +153,7 @@ describe('valores de referencia', () => {
     const setRate = (rate: number) =>
       asUser(db, user, (tx) => tx.query('update business_settings set usd_rate = $2 where business_id = $1', [id, rate]));
     await setRate(1645);
-    await setRate(0); // sin impresoras en USD se puede
+    await setRate(0);
     await setRate(1645);
     await asUser(db, user, (tx) => tx.query(`insert into printers (business_id, name, purchase_price_usd) values ($1, 'A1', 575)`, [id]));
     await expect(setRate(0)).rejects.toThrow(/precio en USD/);

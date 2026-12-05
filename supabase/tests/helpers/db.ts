@@ -51,7 +51,6 @@ export async function createUser(db: PGlite, email: string): Promise<string> {
   return id;
 }
 
-/** Ejecuta fn como un usuario autenticado, igual que una llamada desde la app. */
 export async function asUser<T>(db: PGlite, userId: string, fn: (tx: Transaction) => Promise<T>): Promise<T> {
   return db.transaction(async (tx) => {
     await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [userId]);

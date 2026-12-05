@@ -59,7 +59,6 @@ export function usePaymentMethods() {
   });
 }
 
-/** Mutación que refresca todos los datos al terminar bien. */
 export function useSaveMutation<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>, onSuccess?: (r: TResult) => void) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -71,7 +70,6 @@ export function useSaveMutation<TVars, TResult>(fn: (vars: TVars) => Promise<TRe
   });
 }
 
-/** Busca un cliente por nombre (sin distinguir mayúsculas) o lo crea. */
 export async function findOrCreateCustomer(businessId: string, name: string): Promise<string | undefined> {
   const clean = name.trim();
   if (!clean) return undefined;

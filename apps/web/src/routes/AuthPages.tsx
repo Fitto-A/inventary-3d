@@ -6,10 +6,6 @@ import { Button, Card, ErrorMessage, Input, ThemeToggle } from '../components/ui
 import { useSession } from '../lib/session';
 import { supabase } from '../lib/supabase';
 
-/**
- * Pantallas de ingreso: a la izquierda (arriba en el celular) el nombre de la app
- * "se imprime" capa por capa; a la derecha, el formulario.
- */
 function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
     <div className="relative grid min-h-full lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">

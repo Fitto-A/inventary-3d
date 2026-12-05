@@ -12,7 +12,6 @@ export function matchesVariant(v: VariantStockRow, query: string) {
   return q.split(' ').every((w) => hay.includes(w));
 }
 
-/** Buscador + lista de variantes. Tocar una fila la elige. */
 export function VariantSearch({ onPick, header, footer }: { onPick: (v: VariantStockRow) => void; header?: ReactElement; footer?: ReactElement }) {
   const { colors, styles } = useTheme();
   const business = useBusiness();

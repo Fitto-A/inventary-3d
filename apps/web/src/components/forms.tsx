@@ -130,10 +130,7 @@ export interface ConfirmRequest {
   onConfirm: () => void;
 }
 
-/**
- * Confirmación propia en lugar de `window.confirm`. Se usa con `useConfirm()`:
- * `confirm({ title, onConfirm })` y se renderiza `dialog` en cualquier parte del componente.
- */
+/** Reemplaza a `window.confirm`: llamar a `confirm({ title, onConfirm })` y renderizar `dialog`. */
 export function ConfirmDialog({ request, onClose }: { request: ConfirmRequest; onClose: () => void }) {
   // En captura y frenando la propagación: si el diálogo se abrió sobre otro modal,
   // Escape cierra sólo este.
@@ -229,7 +226,6 @@ export function Notice({ tone = 'success', children }: { tone?: 'success' | 'inf
   );
 }
 
-/** Minutos ↔ horas y minutos, para tiempos de impresión. */
 export function DurationInput({ minutes, onChange }: { minutes: number; onChange: (m: number) => void }) {
   const h = Math.floor(minutes / 60);
   const m = Math.round(minutes - h * 60);
@@ -266,7 +262,6 @@ export function TableShell({ head, children }: { head: ReactNode; children: Reac
   );
 }
 
-/** Botones de opción única siempre visibles (período, vista…). */
 export function Segmented<T extends string>({
   value,
   onChange,

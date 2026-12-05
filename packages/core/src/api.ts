@@ -25,8 +25,6 @@ function unwrap<T>(result: { data: T | null; error: { message: string } | null }
   return result.data as T;
 }
 
-// Negocio ------------------------------------------------------------------------------
-
 export async function listMemberships(sb: Client): Promise<Membership[]> {
   return unwrap(
     await sb.from('memberships').select('business_id, user_id, role, businesses (id, name, currency, locale, timezone)'),
@@ -37,8 +35,6 @@ export async function createBusiness(sb: Client, name: string, currency = 'ARS')
   return unwrap(await sb.rpc('create_business', { p_name: name, p_currency: currency }));
 }
 
-// Stock -----------------------------------------------------------------------------------
-
 export async function listVariantStock(sb: Client, businessId: string): Promise<VariantStockRow[]> {
   const rows = unwrap(
     await sb.from('variant_stock').select('*').eq('business_id', businessId).order('product_name').order('sku'),
@@ -46,7 +42,6 @@ export async function listVariantStock(sb: Client, businessId: string): Promise<
   return toNumbers<VariantStockRow>(rows ?? [], ['list_price']).map((r) => ({ ...r, color_ids: r.color_ids ?? [] }));
 }
 
-/** Devuelve la variante del producto con esos colores (en orden); si no existe, la crea. */
 export async function ensureVariant(sb: Client, businessId: string, productId: string, colorIds: string[]): Promise<string> {
   return unwrap(await sb.rpc('ensure_variant', { p_business_id: businessId, p_product_id: productId, p_color_ids: colorIds }));
 }
@@ -85,8 +80,6 @@ export async function transferStock(
   );
 }
 
-// Ventas ------------------------------------------------------------------------------------
-
 export async function listSalesMonthly(sb: Client, businessId: string, since: string): Promise<SalesMonthlyRow[]> {
   const rows = unwrap(
     await sb.from('sales_monthly').select('*').eq('business_id', businessId).gte('month', since).order('month'),
@@ -124,8 +117,6 @@ export async function voidSale(sb: Client, saleId: string, reason?: string): Pro
   unwrap(await sb.rpc('void_sale', { p_sale_id: saleId, p_reason: reason }));
 }
 
-// Producción ----------------------------------------------------------------------------------
-
 export async function registerProduction(sb: Client, businessId: string, input: ProductionInput): Promise<string> {
   const { items, produced_on, printer_id, location_id, notes } = productionSchema.parse(input);
   return unwrap(
@@ -156,8 +147,6 @@ export async function listProductionRuns(sb: Client, businessId: string, limit =
       .limit(limit),
   ) as unknown as ProductionRunWithItems[];
 }
-
-// Pedidos --------------------------------------------------------------------------------------
 
 export type OrderWithItems = Tables<'orders'> & {
   customers: { name: string } | null;
@@ -195,7 +184,7 @@ export interface OrderInput {
   }[];
 }
 
-/** Crea o actualiza un pedido con sus ítems (los ítems se reemplazan). */
+/** Al actualizar, los ítems se reemplazan. */
 export async function saveOrder(sb: Client, businessId: string, input: OrderInput, orderId?: string): Promise<string> {
   if (input.items.length === 0) throw new Error('Agregá al menos un producto al pedido');
   const { items: rawItems, ...fields } = input;
@@ -240,16 +229,12 @@ export async function deliverOrder(
   ) as { id: string; number: number };
 }
 
-// Clientes ---------------------------------------------------------------------------------------
-
 export async function createCustomer(sb: Client, businessId: string, name: string): Promise<string> {
   const created = unwrap(
     await sb.from('customers').insert({ business_id: businessId, name: name.trim() }).select('id').single(),
   ) as { id: string };
   return created.id;
 }
-
-// Importación ------------------------------------------------------------------------------------
 
 /** Carga una planilla ya convertida con parseInventoryWorkbook. Sólo para un negocio sin datos. */
 export async function importWorkbook(sb: Client, businessId: string, payload: ImportPayload): Promise<Record<string, number>> {

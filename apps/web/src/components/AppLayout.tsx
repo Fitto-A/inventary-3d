@@ -28,7 +28,6 @@ export interface NavItem {
   icon: LucideIcon;
 }
 
-/** Lo que se usa todos los días va arriba, en bloques grandes con su estado. */
 const DAILY = {
   sell: { to: '/vender', label: 'Vender', icon: ShoppingCart },
   print: { to: '/produccion', label: 'Producción', icon: Printer },

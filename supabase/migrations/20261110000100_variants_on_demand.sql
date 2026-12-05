@@ -275,8 +275,6 @@ select
   end as status
 from base;
 
--- Permisos ---------------------------------------------------------------------------
-
 revoke all on all functions in schema private from public, anon;
 grant execute on all functions in schema private to authenticated;
 

@@ -10,11 +10,7 @@ export interface ColorChip {
   hex: string | null;
 }
 
-/**
- * Colores de cada variante, en orden y con su muestra. Sale de datos que el panel ya tiene en
- * caché (variant_stock y colors), así que cualquier tabla puede mostrarlos sin otra consulta.
- * Una variante con el mismo color en todas las partes muestra ese color una sola vez.
- */
+/** Se arma con datos ya cacheados (variant_stock y colors), sin otra consulta. */
 export function useVariantColors(): (variantId: string | null | undefined) => ColorChip[] {
   const stock = useVariantStock();
   const chipsOf = useColorChips();
@@ -24,7 +20,6 @@ export function useVariantColors(): (variantId: string | null | undefined) => Co
   }, [stock.data, chipsOf]);
 }
 
-/** Colores a partir de sus ids, para combinaciones que todavía no son una variante. */
 export function useColorChips(): (colorIds: string[]) => ColorChip[] {
   const colors = useTable('colors');
   return useMemo(() => {
@@ -37,11 +32,7 @@ export function useColorChips(): (colorIds: string[]) => ColorChip[] {
   }, [colors.data]);
 }
 
-/**
- * Muestras de color con su nombre: "● Nafta Super  ● Rojo". Con `compact`, solo los círculos
- * (para tablas con mucha información, donde el SKU ya trae la abreviatura): el nombre queda en
- * el tooltip y para lectores de pantalla.
- */
+/** Con `compact` el nombre queda sólo en el tooltip y para lectores de pantalla. */
 export function ColorList({ colors, compact, className }: { colors: ColorChip[]; compact?: boolean; className?: string }) {
   if (colors.length === 0) return null;
   if (compact) {

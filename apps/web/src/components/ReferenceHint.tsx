@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { RotateCcw } from 'lucide-react';
 
-/** Aviso junto a un campo cuyo valor difiere de la referencia, con opción de volver a ella. */
 export function ReferenceHint({ label, onRestore }: { label: ReactNode; onRestore?: () => void }) {
   return (
     <span className="flex items-center gap-1.5">

@@ -22,7 +22,6 @@ export function matchesVariant(v: VariantStockRow, query: string): boolean {
   return q.split(' ').every((word) => haystack.includes(word));
 }
 
-/** Buscador de variantes con lista desplegable. */
 export function VariantPicker({
   onPick,
   placeholder = 'Buscar producto, color o SKU…',
@@ -110,13 +109,11 @@ export function VariantPicker({
 export interface ComboboxItem {
   id: string;
   label: string;
-  /** Dato secundario, a la derecha de la opción. */
   hint?: string;
   /** Texto extra por el que también se puede buscar (código, SKU…). */
   keywords?: string;
 }
 
-/** Select con buscador: muestra todas las opciones y las filtra a medida que se escribe. */
 export function Combobox({
   label,
   items,
@@ -234,10 +231,7 @@ export function Combobox({
   );
 }
 
-/**
- * Elegir producto y colores en lugar de buscar el SKU. Si la combinación ya existe se usa
- * esa variante; si no, se marca como nueva y la base la crea al guardar.
- */
+/** Si la combinación no existe todavía se marca como nueva y la base la crea al guardar. */
 export function CombinationPicker({ onPick, actionLabel = 'Agregar' }: { onPick: (choice: VariantChoice) => void; actionLabel?: string }) {
   const { data: stock = [] } = useVariantStock();
   const products = useTable('products');
@@ -283,7 +277,6 @@ export function CombinationPicker({ onPick, actionLabel = 'Agregar' }: { onPick:
           onChange={(v) => {
             const next = v === 'single';
             setSingle(next);
-            // Al pasar a un solo color se conserva el de la primera parte, si ya estaba elegido.
             if (next) setSlots((prev) => prev.map(() => prev[0] ?? null));
           }}
           options={[
@@ -349,7 +342,6 @@ export function CombinationPicker({ onPick, actionLabel = 'Agregar' }: { onPick:
   );
 }
 
-/** Buscador de variantes + botón para armar una combinación nueva de producto y colores. */
 export function VariantOrCombinationPicker({ onPick, placeholder }: { onPick: (choice: VariantChoice) => void; placeholder?: string }) {
   const [combining, setCombining] = useState(false);
   return (
@@ -370,10 +362,7 @@ export function VariantOrCombinationPicker({ onPick, placeholder }: { onPick: (c
 
 export const NEW_CUSTOMER = '__new__';
 
-/**
- * Selector de cliente con opción de cargar uno nuevo. `value` es un id, '' (sin cliente)
- * o NEW_CUSTOMER; en ese caso el nombre nuevo va en `newName`.
- */
+/** `value` es un id, '' (sin cliente) o NEW_CUSTOMER; en ese caso el nombre va en `newName`. */
 export function CustomerField({
   value,
   newName,
@@ -411,7 +400,6 @@ export function CustomerField({
   );
 }
 
-/** Opciones de un <Select> a partir de una lista {id, name, active}. */
 export function Options({ items, empty }: { items: { id: string; name: string; active?: boolean }[] | undefined; empty?: string }) {
   return (
     <>

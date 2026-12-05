@@ -57,7 +57,6 @@ function NewSale({ onSaved }: { onSaved: () => void }) {
   const [notes, setNotes] = useState('');
   const [freeLine, setFreeLine] = useState<{ description: string; price: number | null } | null>(null);
   const [saved, setSaved] = useState<number | null>(null);
-  /** Variante sin stock suficiente cuya producción se está registrando desde la venta. */
   const [producing, setProducing] = useState<{ variant: VariantStockRow; missing: number } | null>(null);
 
   const subtotal = lines.reduce((s, l) => s + l.quantity * l.unitPrice, 0);

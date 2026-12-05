@@ -19,7 +19,6 @@ export function stockStatus(onHand: number, lowStockThreshold: number): StockSta
   return 'ok';
 }
 
-/** Unidades a imprimir para cubrir los pedidos abiertos. */
 export function toPrint(onHand: number, reserved: number): number {
   return Math.max(0, reserved - Math.max(onHand, 0));
 }
