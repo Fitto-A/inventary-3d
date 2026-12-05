@@ -39,6 +39,11 @@ export function sumPlates(plates: MakerWorldPlate[]) {
   };
 }
 
+/** Tiempo y gramos de un perfil tal como se van a cargar en la receta de este negocio. */
+export function profileTotals(profile: MakerWorldProfile, printerModel: string | null) {
+  return sumPlates(selectPlates(profile, printerModel).plates);
+}
+
 export function matchMaterial(type: string, materials: { id: string; name: string }[]): string {
   return materials.find((m) => same(m.name, type))?.id ?? '';
 }

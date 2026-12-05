@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MakerWorldFormatError, MakerWorldNotSlicedError, makerWorldUrl, normalizeDesign, parseMakerWorldUrl } from './makerworld';
-import { importedRecipe, matchMaterial, selectPlates, suggestProductCode, sumPlates } from './makerworld-recipe';
+import { importedRecipe, matchMaterial, profileTotals, selectPlates, suggestProductCode, sumPlates } from './makerworld-recipe';
 
 const plate = (prediction: number, weight: number) => ({
   prediction, weight, filaments: [{ id: '1', type: 'PLA', color: '#000000', usedG: String(weight) }],
@@ -67,6 +67,10 @@ describe('receta importada', () => {
   it('una impresora Combo usa los datos de su modelo base', () => {
     expect(selectPlates(profile(), 'A1 mini Combo')).toMatchObject({ printer: 'A1 mini', matchesPrinter: true });
     expect(selectPlates(profile(), 'A2L combo')).toMatchObject({ printer: 'A2L', matchesPrinter: true });
+  });
+  it('resume cada perfil con los datos de la impresora del negocio', () => {
+    expect(profileTotals(profile(), 'A2L').minutes).toBeCloseTo(5378 / 60);
+    expect(profileTotals(profile(), 'MK4S')).toMatchObject({ minutes: 87.25, grams: 42 });
   });
   it('suma placas y divide por unidades', () => {
     const totals = sumPlates([...profile().plates, ...profile().plates]);

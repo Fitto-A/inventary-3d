@@ -6,6 +6,7 @@ import {
   importedRecipe,
   makerWorldUrl,
   matchMaterial,
+  profileTotals,
   selectPlates,
   sumPlates,
   type MakerWorldDesign,
@@ -79,6 +80,7 @@ export function useMakerWorldImport(onFetched: (design: MakerWorldDesign, filame
     design,
     profile,
     selection,
+    printerModel,
     materials: materials.data,
     selectProfile: (id: number) => {
       setProfileId(id);
@@ -152,7 +154,7 @@ export function MakerWorldLink({ importer }: { importer: Importer }) {
           <Field label="Perfil de impresión">
             <Select value={profile.id} onChange={(e) => importer.selectProfile(Number(e.target.value))}>
               {design.profiles.map((p) => {
-                const t = sumPlates(p.plates);
+                const t = profileTotals(p, importer.printerModel);
                 return (
                   <option key={p.id} value={p.id}>
                     {`${p.title} · ${formatMinutes(t.minutes)} · ${round2(t.grams)} g`}
