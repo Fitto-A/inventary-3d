@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MakerWorldFormatError, MakerWorldNotSlicedError, makerWorldUrl, normalizeDesign, parseMakerWorldUrl } from './makerworld';
-import { importedRecipe, matchMaterial, profileTotals, selectPlates, suggestProductCode, sumPlates } from './makerworld-recipe';
+import { importedRecipe, importedUnitCost, matchMaterial, profileTotals, selectPlates, suggestProductCode, sumPlates } from './makerworld-recipe';
 
 const plate = (prediction: number, weight: number) => ({
   prediction, weight, filaments: [{ id: '1', type: 'PLA', color: '#000000', usedG: String(weight) }],
@@ -94,5 +94,28 @@ describe('receta importada', () => {
     expect(matchMaterial('PLA', [{ id: 'm1', name: ' pla ' }])).toBe('m1');
     expect(matchMaterial('PETG', [{ id: 'm1', name: 'PLA' }])).toBe('');
     expect(suggestProductCode('Christmas Scalloped Tray')).toBe('CHRISTMASSCA');
+  });
+});
+
+describe('código en español y costo de la receta importada', () => {
+  const totals = { minutes: 120, byType: [{ type: 'PLA', grams: 100 }] };
+  const costs = new Map([['m1', 20]]);
+
+  it('el código saltea las palabras de relleno', () => {
+    expect(suggestProductCode('Reno de punto - Navidad')).toBe('RENOPUNTONAV');
+    expect(suggestProductCode('De la A')).toBe('DELAA');
+    expect(suggestProductCode('Dragón articulado')).toBe('DRAGONARTICU');
+  });
+
+  it('calcula el costo por unidad', () => {
+    expect(importedUnitCost(totals, 2, { PLA: 'm1' }, costs, 600)).toBe(1600);
+  });
+
+  it('no calcula un costo incompleto', () => {
+    expect(importedUnitCost(totals, 2, { PLA: '' }, costs, 600)).toBeNull();
+    expect(importedUnitCost(totals, 2, { PLA: 'm2' }, costs, 600)).toBeNull();
+    expect(importedUnitCost(totals, 2, { PLA: 'm1' }, new Map([['m1', 0]]), 600)).toBeNull();
+    expect(importedUnitCost(totals, 0, { PLA: 'm1' }, costs, 600)).toBeNull();
+    expect(importedUnitCost({ ...totals, minutes: 0 }, 2, { PLA: 'm1' }, costs, 600)).toBeNull();
   });
 });

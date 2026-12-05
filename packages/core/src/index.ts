@@ -10,6 +10,7 @@ export * from './printer-reference';
 export * from './schemas';
 export * from './sku';
 export * from './stock';
+export * from './translate';
 export * from './types';
 export * from './variants';
 export type { Database, Json, Tables, TablesInsert, TablesUpdate } from './database.types';

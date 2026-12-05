@@ -1,5 +1,6 @@
 // De un perfil de MakerWorld a los valores de una receta.
 
+import { recipeCost } from './costs';
 import type { MakerWorldPlate, MakerWorldProfile } from './makerworld';
 import { normalizeCode } from './sku';
 
@@ -48,8 +49,13 @@ export function matchMaterial(type: string, materials: { id: string; name: strin
   return materials.find((m) => same(m.name, type))?.id ?? '';
 }
 
+// Palabras que no aportan a un código corto.
+const FILLER = new Set(['de', 'del', 'con', 'para', 'y', 'e', 'la', 'el', 'los', 'las', 'un', 'una', 'en', 'sin', 'por', 'a']);
+
 export function suggestProductCode(title: string): string {
-  return normalizeCode(title).slice(0, 12);
+  const words = title.normalize('NFD').replace(/\p{M}/gu, '').split(/[^A-Za-z0-9]+/);
+  const useful = words.filter((w) => !FILLER.has(w.toLowerCase())).join('');
+  return normalizeCode(useful || title).slice(0, 12);
 }
 
 export function importedRecipe(totals: { minutes: number; byType: FilamentTotal[] }, units: number, materialByType: Record<string, string>) {
@@ -68,4 +74,32 @@ export function importedRecipe(totals: { minutes: number; byType: FilamentTotal[
     plate_minutes: round2(totals.minutes),
     materials: [...grams].map(([material_id, total]) => ({ material_id, grams: round2(total / units), waste_grams: 0 })),
   };
+}
+
+/** Costo por unidad de la receta que se va a importar, o null si falta algún dato para calcularlo. */
+export function importedUnitCost(
+  totals: { minutes: number; byType: FilamentTotal[] },
+  units: number,
+  materialByType: Record<string, string>,
+  materialCost: Map<string, number>,
+  printerHourlyCost: number,
+): number | null {
+  let recipe;
+  try {
+    recipe = importedRecipe(totals, units, materialByType);
+  } catch {
+    return null;
+  }
+  const materials = recipe.materials.map((m) => ({ grams: m.grams, wasteGrams: m.waste_grams, unitCost: materialCost.get(m.material_id) ?? 0 }));
+  if (materials.some((m) => !(m.unitCost > 0))) return null;
+  return recipeCost({
+    unitsPerPlate: recipe.units_per_plate,
+    plateMinutes: recipe.plate_minutes,
+    materials,
+    supplies: [],
+    printerHourlyCost,
+    laborMinutes: 0,
+    laborHourCost: 0,
+    extraCost: 0,
+  }).totalCost;
 }
