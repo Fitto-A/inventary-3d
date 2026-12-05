@@ -2,6 +2,7 @@
 
 import {
   MakerWorldFormatError,
+  MakerWorldNotSlicedError,
   normalizeDesign,
   parseMakerWorldUrl,
   type MakerWorldErrorCode,
@@ -24,6 +25,7 @@ const ERRORS: Record<MakerWorldErrorCode, [number, string]> = {
   not_found: [404, 'No encontramos ese diseño en MakerWorld.'],
   unavailable: [502, 'MakerWorld no respondió. Podés cargar los datos a mano.'],
   bad_format: [502, 'MakerWorld cambió el formato de los datos. Cargalos a mano.'],
+  not_sliced: [422, 'Este diseño no tiene perfiles laminados. Cargá los datos a mano.'],
 };
 
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: CORS });
@@ -60,6 +62,7 @@ export async function handleImport(req: Request, deps: Deps): Promise<Response> 
   try {
     return reply(normalizeDesign(JSON.parse(text), ref));
   } catch (error) {
+    if (error instanceof MakerWorldNotSlicedError) return fail('not_sliced');
     if (error instanceof SyntaxError || error instanceof MakerWorldFormatError) return fail('bad_format');
     throw error;
   }

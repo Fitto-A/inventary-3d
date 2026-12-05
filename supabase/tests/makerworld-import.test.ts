@@ -80,6 +80,12 @@ describe('makerworld-import', () => {
     expect([r.status, r.body.error]).toEqual([502, 'bad_format']);
   });
 
+  it('sin perfiles laminados → not_sliced', async () => {
+    const design = { title: 'x', instances: [{ id: 1, extention: { modelInfo: { plates: [{ prediction: 0, weight: 0, filaments: [] }] } } }] };
+    const r = await call(request(), deps(() => Response.json(design)));
+    expect([r.status, r.body.error, r.body.message]).toEqual([422, 'not_sliced', 'Este diseño no tiene perfiles laminados. Cargá los datos a mano.']);
+  });
+
   it('OPTIONS responde 204 con CORS', async () => {
     const res = await handleImport(new Request('http://local/x', { method: 'OPTIONS' }), deps());
     expect(res.status).toBe(204);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MakerWorldFormatError, makerWorldUrl, normalizeDesign, parseMakerWorldUrl } from './makerworld';
+import { MakerWorldFormatError, MakerWorldNotSlicedError, makerWorldUrl, normalizeDesign, parseMakerWorldUrl } from './makerworld';
 import { importedRecipe, matchMaterial, selectPlates, suggestProductCode, sumPlates } from './makerworld-recipe';
 
 const plate = (prediction: number, weight: number) => ({
@@ -43,6 +43,16 @@ describe('normalizeDesign', () => {
     expect(normalizeDesign(raw, { designId: 3500759, instanceId: null }).selectedProfileId).toBe(3999139));
   it.each([null, {}, { title: 'x', instances: [] }, '<html>'])('rechaza %j', (bad) =>
     expect(() => normalizeDesign(bad, { designId: 1, instanceId: null })).toThrow(MakerWorldFormatError));
+  const unsliced = { id: 1, title: 'Sin laminar', extention: { modelInfo: { plates: [{ prediction: 0, weight: 0, filaments: [] }] } } };
+  it('descarta perfiles y variantes sin laminar', () => {
+    const [first, second] = raw.instances;
+    const withEmptyVariant = { ...second!, extention: { ...second!.extention, otherCompatibilityModelInfo: [{ devProductName: 'P1S', modelInfo: unsliced.extention.modelInfo }] } };
+    const result = normalizeDesign({ ...raw, instances: [unsliced, first, withEmptyVariant] }, { designId: 1, instanceId: 1 });
+    expect(result.profiles.map((p) => p.id)).toEqual([3999139, 4064581]);
+    expect(result.profiles[1]!.variants).toEqual([]);
+  });
+  it('avisa cuando ningún perfil está laminado', () =>
+    expect(() => normalizeDesign({ ...raw, instances: [unsliced] }, { designId: 1, instanceId: null })).toThrow(MakerWorldNotSlicedError));
   it('arma la url canónica', () =>
     expect(makerWorldUrl(3500759, 4064581)).toBe('https://makerworld.com/en/models/3500759#profileId-4064581'));
 });
@@ -53,6 +63,10 @@ describe('receta importada', () => {
     expect(sumPlates(selectPlates(profile(), 'A2L').plates).minutes).toBeCloseTo(5378 / 60);
     expect(selectPlates(profile(), 'MK4S')).toMatchObject({ printer: 'A1 mini', matchesPrinter: false });
     expect(selectPlates(profile(), null).matchesPrinter).toBe(false);
+  });
+  it('una impresora Combo usa los datos de su modelo base', () => {
+    expect(selectPlates(profile(), 'A1 mini Combo')).toMatchObject({ printer: 'A1 mini', matchesPrinter: true });
+    expect(selectPlates(profile(), 'A2L combo')).toMatchObject({ printer: 'A2L', matchesPrinter: true });
   });
   it('suma placas y divide por unidades', () => {
     const totals = sumPlates([...profile().plates, ...profile().plates]);

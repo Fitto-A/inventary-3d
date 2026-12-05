@@ -36,9 +36,10 @@ export interface MakerWorldDesign {
   selectedProfileId: number;
   profiles: MakerWorldProfile[];
 }
-export type MakerWorldErrorCode = 'invalid_url' | 'unauthorized' | 'not_found' | 'unavailable' | 'bad_format';
+export type MakerWorldErrorCode = 'invalid_url' | 'unauthorized' | 'not_found' | 'unavailable' | 'bad_format' | 'not_sliced';
 
 export class MakerWorldFormatError extends Error {}
+export class MakerWorldNotSlicedError extends Error {}
 
 export function parseMakerWorldUrl(url: string): MakerWorldRef | null {
   let parsed: URL;
@@ -88,6 +89,9 @@ function readPlates(modelInfo: unknown): MakerWorldPlate[] | null {
   return plates.length && plates.every((p) => p) ? (plates as MakerWorldPlate[]) : null;
 }
 
+/** Sin laminar, MakerWorld informa tiempo o filamento en cero: no sirve para una receta. */
+const isSliced = (plates: MakerWorldPlate[]) => plates.every((p) => p.minutes > 0 && p.filaments.some((f) => f.grams > 0));
+
 function readProfile(raw: unknown): MakerWorldProfile | null {
   const instance = object(raw);
   const extension = object(instance.extention); // así está escrito en la respuesta
@@ -99,7 +103,7 @@ function readProfile(raw: unknown): MakerWorldProfile | null {
     const v = object(rawVariant);
     const printer = text(v.devProductName);
     const variantPlates = readPlates(v.modelInfo);
-    return printer && variantPlates ? [{ printer, plates: variantPlates }] : [];
+    return printer && variantPlates && isSliced(variantPlates) ? [{ printer, plates: variantPlates }] : [];
   });
   return { id, title: text(instance.title) || `Perfil ${id}`, printer: text(object(modelInfo.compatibility).devProductName), plates, variants };
 }
@@ -107,8 +111,10 @@ function readProfile(raw: unknown): MakerWorldProfile | null {
 export function normalizeDesign(raw: unknown, ref: MakerWorldRef): MakerWorldDesign {
   const design = object(raw);
   const title = text(design.title);
-  const profiles = list(design.instances).flatMap((i) => readProfile(i) ?? []);
-  if (!title || !profiles.length) throw new MakerWorldFormatError('La respuesta de MakerWorld no tiene el formato esperado.');
+  const readable = list(design.instances).flatMap((i) => readProfile(i) ?? []);
+  if (!title || !readable.length) throw new MakerWorldFormatError('La respuesta de MakerWorld no tiene el formato esperado.');
+  const profiles = readable.filter((p) => isSliced(p.plates));
+  if (!profiles.length) throw new MakerWorldNotSlicedError('El diseño no tiene perfiles laminados.');
   const has = (id: unknown) => profiles.find((p) => p.id === id);
   const selected = has(ref.instanceId) ?? has(design.defaultInstanceId) ?? profiles[0]!;
   return {

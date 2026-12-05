@@ -14,7 +14,9 @@ const round2 = (v: number) => Math.round(v * 100) / 100;
 /** Placas relaminadas para la impresora del negocio, si el perfil las tiene. */
 export function selectPlates(profile: MakerWorldProfile, printerModel: string | null) {
   if (printerModel) {
-    const match = [profile, ...profile.variants].find((v) => same(v.printer, printerModel));
+    // La versión Combo (con AMS) imprime igual que su modelo base, que es lo que lista MakerWorld.
+    const model = printerModel.replace(/\s+combo\s*$/i, '');
+    const match = [profile, ...profile.variants].find((v) => same(v.printer, model));
     if (match) return { plates: match.plates, printer: match.printer, matchesPrinter: true };
   }
   return { plates: profile.plates, printer: profile.printer, matchesPrinter: false };
