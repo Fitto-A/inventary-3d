@@ -4,9 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Calculator, ExternalLink, Pencil, Plus } from 'lucide-react';
 import clsx from 'clsx';
 import { formatMoney, formatPercent, type Tables } from '@inv3d/core';
-import { TableShell, Td, Th } from '../../components/forms';
-import { Button, EditButton, Card, CardHeader, CostBreakdown, EmptyState, Figure, Figures, PageHeader, StockBadge, costSplit, marginTone } from '../../components/ui';
-import { useSettings, useTable, useVariantStock, useView } from '../../lib/data';
+import { TableShell, Td, Th, useConfirm } from '../../components/forms';
+import { Button, DeleteButton, EditButton, Card, CardHeader, CostBreakdown, EmptyState, ErrorMessage, Figure, Figures, PageHeader, StockBadge, costSplit, marginTone } from '../../components/ui';
+import { friendlyError, useSaveMutation, useSettings, useTable, useVariantStock, useView } from '../../lib/data';
 import { useBusiness } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
 import { formatDay } from '../sell/SalesHistory';
@@ -44,6 +44,18 @@ export function ProductPage() {
   const [editing, setEditing] = useState(false);
   const [variantForm, setVariantForm] = useState<Tables<'variants'> | 'new' | null>(null);
   const [adjusting, setAdjusting] = useState<string | null>(null);
+  const { confirm, dialog } = useConfirm();
+  const canDelete = business.role === 'owner' || business.role === 'admin';
+
+  const removeVariant = useSaveMutation(async (variant: Tables<'variants'>) => {
+    const { error, count } = await supabase.from('variants').delete({ count: 'exact' }).eq('id', variant.id);
+    // La base no deja borrar una variante con historial: movimientos, producción, ventas o pedidos.
+    if (error?.message.includes('violates foreign key')) {
+      throw new Error(`No se puede borrar ${variant.sku}: ya tiene movimientos, ventas o pedidos. Podés desactivarla desde Editar.`);
+    }
+    if (error) throw new Error(friendlyError(error.message));
+    if (count === 0) throw new Error('Sólo el dueño o un administrador pueden borrar variantes.');
+  });
 
   const product = products.data?.find((p) => p.id === productId);
   if (!product) {
@@ -137,6 +149,11 @@ export function ProductPage() {
             </Button>
           }
         />
+        {removeVariant.error && (
+          <div className="px-5 py-3">
+            <ErrorMessage error={removeVariant.error} />
+          </div>
+        )}
         {own.length === 0 ? (
           <EmptyState title="Sin variantes">
             {product.color_slots > 0
@@ -191,6 +208,18 @@ export function ProductPage() {
                         Ajustar stock
                       </Button>
                       <EditButton label={`Editar variante ${v.sku}`} onClick={() => setVariantForm(v)} />
+                      {canDelete && (
+                        <DeleteButton
+                          label={`Borrar variante ${v.sku}`}
+                          onClick={() =>
+                            confirm({
+                              title: `¿Borrar la variante ${v.sku}?`,
+                              message: 'No se puede deshacer.',
+                              onConfirm: () => removeVariant.mutate(v),
+                            })
+                          }
+                        />
+                      )}
                     </span>
                   </Td>
                 </tr>
@@ -220,6 +249,7 @@ export function ProductPage() {
       {editing && <ProductForm product={product} onClose={() => setEditing(false)} />}
       {variantForm && <VariantForm product={product} variant={variantForm === 'new' ? null : variantForm} onClose={() => setVariantForm(null)} />}
       {adjustRow && <StockAdjustModal variant={adjustRow} onClose={() => setAdjusting(null)} />}
+      {dialog}
     </>
   );
 }

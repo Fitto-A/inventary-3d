@@ -345,6 +345,29 @@ describe('base de datos', () => {
     expect(rows.rows.map((r) => Number(r.price))).toEqual([6000, 6500]);
   });
 
+  it('solo se borran variantes sin historial, y solo dueño o admin', async () => {
+    const staff = await createUser(db, 'operador2@test.com');
+    const { unused, used } = await asUser(db, owner, async (tx) => {
+      await tx.query(`insert into memberships (business_id, user_id, role) values ($1, $2, 'operator')`, [businessId, staff]);
+      const id = async (sql: string, params: unknown[]) => (await one<{ id: string }>(tx, sql, params)).id;
+      const product = await id(`insert into products (business_id, code, name) values ($1, 'BORR', 'Para borrar') returning id`, [businessId]);
+      const variant = (sku: string) =>
+        id(`insert into variants (business_id, product_id, sku, list_price) values ($1, $2, $3, 100) returning id`, [businessId, product, sku]);
+      const unused = await variant('BORR-A');
+      const used = await variant('BORR-B');
+      const color = await id(`select id from colors where business_id = $1 and code = 'AZU'`, [businessId]);
+      await tx.query(`insert into variant_colors (business_id, variant_id, position, color_id) values ($1, $2, 1, $3)`, [businessId, unused, color]);
+      await tx.query('select register_production($1, $2)', [businessId, JSON.stringify([{ variant_id: used, quantity: 1 }])]);
+      return { unused, used };
+    });
+    const remove = (user: string, variantId: string) =>
+      asUser(db, user, async (tx) => (await tx.query('delete from variants where id = $1', [variantId])).affectedRows);
+
+    expect(await remove(staff, unused)).toBe(0);
+    await expect(remove(owner, used)).rejects.toThrow(/violates foreign key/);
+    expect(await remove(owner, unused)).toBe(1);
+  });
+
   describe('variantes bajo demanda', () => {
     let fidget: string;
     const color = (code: string) =>
