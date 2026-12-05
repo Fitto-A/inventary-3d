@@ -94,6 +94,18 @@ El test `supabase/tests/real-workbook.test.ts` importa la planilla real (si est�
 `INV3D_WORKBOOK`) y comprueba que facturado, unidades, descuentos, ganancia, estados de stock y el costo de
 cada producto coincidan con lo que calculaba la planilla.
 
+## Importar desde MakerWorld
+
+En "Nuevo producto" (web) se puede pegar el link de un diseño de makerworld.com para precargar el
+producto y su receta. Los datos llegan por la Edge Function `makerworld-import`, que usa una API
+**no documentada** de MakerWorld: puede cambiar o bloquearse sin aviso. La carga manual no depende de ella.
+
+Para desplegarla (necesita la migración aplicada con `npm run db:push`):
+
+```bash
+npm run functions:deploy
+```
+
 ## Estado
 
 Etapa 0 (base) terminada:
