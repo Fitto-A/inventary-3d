@@ -1,6 +1,6 @@
 // De un perfil de MakerWorld a los valores de una receta.
 
-import { recipeCost } from './costs';
+import { defaultWasteGrams, NO_RECIPE_DEFAULTS, recipeCost, type RecipeDefaults } from './costs';
 import type { MakerWorldPlate, MakerWorldProfile } from './makerworld';
 import { normalizeCode } from './sku';
 
@@ -58,7 +58,12 @@ export function suggestProductCode(title: string): string {
   return normalizeCode(useful || title).slice(0, 12);
 }
 
-export function importedRecipe(totals: { minutes: number; byType: FilamentTotal[] }, units: number, materialByType: Record<string, string>) {
+export function importedRecipe(
+  totals: { minutes: number; byType: FilamentTotal[] },
+  units: number,
+  materialByType: Record<string, string>,
+  defaults: RecipeDefaults = NO_RECIPE_DEFAULTS,
+) {
   if (!(units > 0)) throw new Error('Las unidades que rinden las placas tienen que ser mayores a 0.');
   if (!(totals.minutes > 0)) throw new Error('El tiempo de impresión tiene que ser mayor a 0.');
   const used = totals.byType.filter((f) => f.grams > 0);
@@ -72,7 +77,11 @@ export function importedRecipe(totals: { minutes: number; byType: FilamentTotal[
   return {
     units_per_plate: units,
     plate_minutes: round2(totals.minutes),
-    materials: [...grams].map(([material_id, total]) => ({ material_id, grams: round2(total / units), waste_grams: 0 })),
+    labor_minutes: defaults.laborMinutes,
+    materials: [...grams].map(([material_id, total]) => {
+      const perUnit = round2(total / units);
+      return { material_id, grams: perUnit, waste_grams: defaultWasteGrams(perUnit, defaults.wastePct) };
+    }),
   };
 }
 
@@ -83,10 +92,12 @@ export function importedUnitCost(
   materialByType: Record<string, string>,
   materialCost: Map<string, number>,
   printerHourlyCost: number,
+  defaults: RecipeDefaults = NO_RECIPE_DEFAULTS,
+  laborHourCost = 0,
 ): number | null {
   let recipe;
   try {
-    recipe = importedRecipe(totals, units, materialByType);
+    recipe = importedRecipe(totals, units, materialByType, defaults);
   } catch {
     return null;
   }
@@ -98,8 +109,8 @@ export function importedUnitCost(
     materials,
     supplies: [],
     printerHourlyCost,
-    laborMinutes: 0,
-    laborHourCost: 0,
+    laborMinutes: recipe.labor_minutes,
+    laborHourCost,
     extraCost: 0,
   }).totalCost;
 }

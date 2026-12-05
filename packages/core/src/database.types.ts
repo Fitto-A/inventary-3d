@@ -17,6 +17,7 @@ export type Database = {
       business_settings: {
         Row: {
           business_id: string
+          default_labor_minutes: number
           default_low_stock: number
           default_waste_pct: number
           kwh_price: number
@@ -28,6 +29,7 @@ export type Database = {
         }
         Insert: {
           business_id: string
+          default_labor_minutes?: number
           default_low_stock?: number
           default_waste_pct?: number
           kwh_price?: number
@@ -39,6 +41,7 @@ export type Database = {
         }
         Update: {
           business_id?: string
+          default_labor_minutes?: number
           default_low_stock?: number
           default_waste_pct?: number
           kwh_price?: number
@@ -160,18 +163,21 @@ export type Database = {
           currency: string
           kwh_note: string
           kwh_price: number
+          labor_hour_cost: number
           updated_on: string
         }
         Insert: {
           currency: string
           kwh_note: string
           kwh_price: number
+          labor_hour_cost?: number
           updated_on: string
         }
         Update: {
           currency?: string
           kwh_note?: string
           kwh_price?: number
+          labor_hour_cost?: number
           updated_on?: string
         }
         Relationships: []

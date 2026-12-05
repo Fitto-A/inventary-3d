@@ -194,3 +194,27 @@ describe('valores de referencia', () => {
     ]);
   });
 });
+
+describe('valores iniciales de las cuentas nuevas', () => {
+  type Defaults = { target_margin: string; default_waste_pct: string; default_labor_minutes: string; labor_hour_cost: string };
+  const defaultsOf = (db: PGlite, businessId: string) =>
+    one<Defaults>(
+      db,
+      'select target_margin, default_waste_pct, default_labor_minutes, labor_hour_cost from business_settings where business_id = $1',
+      [businessId],
+    );
+  const numbers = (d: Defaults) => [d.target_margin, d.default_waste_pct, d.default_labor_minutes, d.labor_hour_cost].map(Number);
+
+  it('no cambia los negocios existentes y aplica los nuevos valores a los que se crean después', async () => {
+    const db = await createDb({ until: '20261205' });
+    const user = await createUser(db, 'defaults@test.com');
+    const old = await createBusiness(db, user, 'Anterior');
+    await applyMigration(db, '20261205000100_new_account_defaults.sql');
+
+    expect(numbers(await defaultsOf(db, old))).toEqual([0.5, 0, 0, 0]);
+    expect(numbers(await defaultsOf(db, await createBusiness(db, user, 'Nueva')))).toEqual([0.55, 5, 5, 5000]);
+    expect(numbers(await defaultsOf(db, await createBusiness(db, user, 'Nueva USD', 'USD')))).toEqual([0.55, 5, 5, 0]);
+    const model = await one<{ reference_price_usd: string }>(db, "select reference_price_usd from printer_models where model = 'A1 mini Combo'");
+    expect(Number(model.reference_price_usd)).toBe(730);
+  });
+});

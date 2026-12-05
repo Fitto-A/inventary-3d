@@ -86,6 +86,23 @@ export function recipeCost(r: RecipeCostInput): RecipeCostBreakdown {
   };
 }
 
+/** Valores con los que arranca una receta nueva (Configuración → Parámetros). */
+export interface RecipeDefaults {
+  wastePct: number;
+  laborMinutes: number;
+}
+
+export const NO_RECIPE_DEFAULTS: RecipeDefaults = { wastePct: 0, laborMinutes: 0 };
+
+export function defaultWasteGrams(grams: number, wastePct: number): number {
+  return Math.round(grams * wastePct) / 100;
+}
+
+/** Merma al cambiar los gramos: sigue al porcentaje mientras no se la haya cambiado a mano. */
+export function followWaste(line: { grams: number; waste_grams: number }, grams: number, wastePct: number): number {
+  return line.waste_grams === defaultWasteGrams(line.grams, wastePct) ? defaultWasteGrams(grams, wastePct) : line.waste_grams;
+}
+
 export function materialUnitCost(lots: { price: number; quantity: number; inStock: boolean }[]): number | null {
   const pool = lots.some((l) => l.inStock) ? lots.filter((l) => l.inStock) : lots;
   if (pool.length === 0) return null;

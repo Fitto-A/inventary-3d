@@ -211,6 +211,8 @@ function ParametersForm({ settings, currencyHint }: { settings: Tables<'business
     labor_hour_cost: settings.labor_hour_cost,
     target_margin_pct: Math.round(settings.target_margin * 1000) / 10,
     default_low_stock: settings.default_low_stock,
+    default_waste_pct: settings.default_waste_pct,
+    default_labor_minutes: settings.default_labor_minutes,
   });
   const [saved, setSaved] = useState(false);
   const reference = useCostReference().data;
@@ -228,6 +230,8 @@ function ParametersForm({ settings, currencyHint }: { settings: Tables<'business
         labor_hour_cost: v.labor_hour_cost,
         target_margin: v.target_margin_pct / 100,
         default_low_stock: Math.round(v.default_low_stock),
+        default_waste_pct: v.default_waste_pct,
+        default_labor_minutes: v.default_labor_minutes,
       })
       .eq('business_id', business.id);
     if (error) throw new Error(friendlyError(error.message));
@@ -286,6 +290,12 @@ function ParametersForm({ settings, currencyHint }: { settings: Tables<'business
         </Field>
         <Field label="Margen objetivo (%)" hint="Se usa para el precio sugerido">
           <NumberInput disabled={!canEdit} min={0} max={99} value={v.target_margin_pct} onChange={(x) => setV({ ...v, target_margin_pct: x ?? 0 })} />
+        </Field>
+        <Field label="Merma por defecto (%)" hint="Filamento extra en las recetas nuevas">
+          <NumberInput disabled={!canEdit} min={0} value={v.default_waste_pct} onChange={(x) => setV({ ...v, default_waste_pct: x ?? 0 })} />
+        </Field>
+        <Field label="Mano de obra por defecto (min)" hint="Por unidad, en las recetas nuevas">
+          <NumberInput disabled={!canEdit} min={0} value={v.default_labor_minutes} onChange={(x) => setV({ ...v, default_labor_minutes: x ?? 0 })} />
         </Field>
         <Field label="Aviso de stock bajo por defecto" hint="Para variantes nuevas (0 = a pedido)">
           <NumberInput disabled={!canEdit} min={0} step={1} value={v.default_low_stock} onChange={(x) => setV({ ...v, default_low_stock: x ?? 0 })} />

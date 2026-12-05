@@ -89,7 +89,7 @@ export function useMakerWorldImport(onFetched: (design: MakerWorldDesign, name: 
     design,
     /** El título en español, o null si no hay nada distinto del original. */
     translatedName: design && spanishTitle !== design.title ? spanishTitle : null,
-    unitCost: importedUnitCost({ minutes, byType }, units ?? 0, materialByType, costs.materialCost, costs.printerHourly(null)),
+    unitCost: importedUnitCost({ minutes, byType }, units ?? 0, materialByType, costs.materialCost, costs.printerHourly(null), costs.defaults, costs.laborHourCost),
     profile,
     selection,
     printerModel,
@@ -109,7 +109,7 @@ export function useMakerWorldImport(onFetched: (design: MakerWorldDesign, name: 
     /** Lo que hay que guardar, o null si no se importó nada. Lanza si falta completar algo. */
     toSave: () =>
       design && profile
-        ? { source_url: makerWorldUrl(design.designId, profile.id), recipe: importedRecipe({ minutes, byType }, units ?? 0, materialByType) }
+        ? { source_url: makerWorldUrl(design.designId, profile.id), recipe: importedRecipe({ minutes, byType }, units ?? 0, materialByType, costs.defaults) }
         : null,
   };
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MakerWorldFormatError, MakerWorldNotSlicedError, makerWorldUrl, normalizeDesign, parseMakerWorldUrl } from './makerworld';
 import { importedRecipe, importedUnitCost, matchMaterial, profileTotals, selectPlates, suggestProductCode, sumPlates } from './makerworld-recipe';
+import { followWaste } from './costs';
 
 const plate = (prediction: number, weight: number) => ({
   prediction, weight, filaments: [{ id: '1', type: 'PLA', color: '#000000', usedG: String(weight) }],
@@ -76,7 +77,7 @@ describe('receta importada', () => {
     const totals = sumPlates([...profile().plates, ...profile().plates]);
     expect(totals).toMatchObject({ grams: 84, filamentCount: 1, byType: [{ type: 'PLA', grams: 84 }] });
     expect(importedRecipe(totals, 4, { PLA: 'm1' })).toEqual({
-      units_per_plate: 4, plate_minutes: 174.5, materials: [{ material_id: 'm1', grams: 21, waste_grams: 0 }],
+      units_per_plate: 4, plate_minutes: 174.5, labor_minutes: 0, materials: [{ material_id: 'm1', grams: 21, waste_grams: 0 }],
     });
   });
   it('junta tipos asignados al mismo material', () => {
@@ -117,5 +118,22 @@ describe('código en español y costo de la receta importada', () => {
     expect(importedUnitCost(totals, 2, { PLA: 'm1' }, new Map([['m1', 0]]), 600)).toBeNull();
     expect(importedUnitCost(totals, 0, { PLA: 'm1' }, costs, 600)).toBeNull();
     expect(importedUnitCost({ ...totals, minutes: 0 }, 2, { PLA: 'm1' }, costs, 600)).toBeNull();
+  });
+});
+
+describe('receta importada con valores por defecto', () => {
+  const totals = { minutes: 60, byType: [{ type: 'PLA', grams: 40 }] };
+  const defaults = { wastePct: 5, laborMinutes: 6 };
+
+  it('suma merma y mano de obra', () => {
+    expect(importedRecipe(totals, 1, { PLA: 'm1' }, defaults)).toMatchObject({ labor_minutes: 6, materials: [{ grams: 40, waste_grams: 2 }] });
+    expect(importedUnitCost(totals, 1, { PLA: 'm1' }, new Map([['m1', 10]]), 600, defaults, 5000)).toBe(1520);
+  });
+
+  it('la merma sigue a los gramos hasta que se la cambia a mano', () => {
+    expect(followWaste({ grams: 0, waste_grams: 0 }, 40, 5)).toBe(2);
+    expect(followWaste({ grams: 40, waste_grams: 2 }, 50, 5)).toBe(2.5);
+    expect(followWaste({ grams: 40, waste_grams: 7 }, 50, 5)).toBe(7);
+    expect(followWaste({ grams: 40, waste_grams: 0 }, 50, 0)).toBe(0);
   });
 });

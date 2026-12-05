@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
-import { formatMinutes, formatMoney, recipeCost, type Tables } from '@inv3d/core';
+import { defaultWasteGrams, followWaste, formatMinutes, formatMoney, recipeCost, type Tables } from '@inv3d/core';
 import { Checkbox, DurationInput, Field, Modal, NumberInput, Select, Textarea } from '../../components/forms';
 import { Options } from '../../components/pickers';
 import { Button, DeleteButton, ErrorMessage, Input } from '../../components/ui';
@@ -42,6 +42,7 @@ export function useCostInputs() {
       defaultPrinterName: defaultPrinter?.name ?? null,
       supplyCost,
       laborHourCost: settings.data?.labor_hour_cost ?? 0,
+      defaults: { wastePct: settings.data?.default_waste_pct ?? 0, laborMinutes: settings.data?.default_labor_minutes ?? 0 },
     };
   }, [materialCosts.data, printerCosts.data, supplies.data, settings.data]);
 }
@@ -68,9 +69,12 @@ export function RecipeForm({
   const [unitsPerPlate, setUnitsPerPlate] = useState<number | null>(recipe?.units_per_plate ?? 1);
   const [plateMinutes, setPlateMinutes] = useState(recipe?.plate_minutes ?? 60);
   const [printerId, setPrinterId] = useState(recipe?.printer_id ?? '');
-  const [laborMinutes, setLaborMinutes] = useState<number | null>(recipe?.labor_minutes ?? 0);
+  // undefined = receta nueva sin tocar: usa el valor por defecto del negocio.
+  const [laborEdit, setLaborMinutes] = useState<number | null | undefined>(recipe?.labor_minutes);
   const [extraCost, setExtraCost] = useState<number | null>(recipe?.extra_cost ?? 0);
   const [notes, setNotes] = useState(recipe?.notes ?? '');
+  const laborMinutes = laborEdit === undefined ? inputs.defaults.laborMinutes : laborEdit;
+  const { wastePct } = inputs.defaults;
   const [isDefault, setIsDefault] = useState(!recipe || product.default_recipe_id === recipe.id);
   const [mats, setMats] = useState<MaterialLine[] | null>(null);
   const [sups, setSups] = useState<SupplyLine[] | null>(null);
@@ -104,10 +108,16 @@ export function RecipeForm({
     const units = platesUnits ?? 1;
     const grams = new Map<string, number>();
     for (const p of plates) for (const i of withMaterial(p.items)) if (i.grams > 0) grams.set(i.material_id, (grams.get(i.material_id) ?? 0) + i.grams);
-    const waste = new Map(materialLines.map((m) => [m.material_id, m.waste_grams]));
+    const previous = new Map(materialLines.map((m) => [m.material_id, m]));
     setPlateMinutes(platesTotals.minutes);
     setUnitsPerPlate(units);
-    setMats([...grams].map(([material_id, g]) => ({ material_id, grams: g / units, waste_grams: waste.get(material_id) ?? 0 })));
+    setMats(
+      [...grams].map(([material_id, g]) => {
+        const line = previous.get(material_id);
+        const perUnit = g / units;
+        return { material_id, grams: perUnit, waste_grams: line ? followWaste(line, perUnit, wastePct) : defaultWasteGrams(perUnit, wastePct) };
+      }),
+    );
   }
 
   const breakdown = recipeCost({
@@ -293,7 +303,7 @@ export function RecipeForm({
                     </Select>
                   </Field>
                   <Field label="Gramos" className="w-28">
-                    <NumberInput min={0} value={m.grams} onChange={(v) => setMats(materialLines.map((x, j) => (j === i ? { ...x, grams: v ?? 0 } : x)))} />
+                    <NumberInput min={0} value={m.grams} onChange={(v) => setMats(materialLines.map((x, j) => (j === i ? { ...x, grams: v ?? 0, waste_grams: followWaste(x, v ?? 0, wastePct) } : x)))} />
                   </Field>
                   <Field label="Merma (g)" className="w-28">
                     <NumberInput min={0} value={m.waste_grams} onChange={(v) => setMats(materialLines.map((x, j) => (j === i ? { ...x, waste_grams: v ?? 0 } : x)))} />
