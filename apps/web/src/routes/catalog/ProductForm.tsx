@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
-import { productSchema, suggestProductCode, type Tables } from '@inv3d/core';
+import { productSchema, suggestedPrice, suggestProductCode, type Tables } from '@inv3d/core';
 import { Checkbox, Field, Modal, NumberInput, Select, Textarea } from '../../components/forms';
 import { Options } from '../../components/pickers';
 import { Button, ErrorMessage, Input } from '../../components/ui';
-import { friendlyError, useSaveMutation, useSettings, useTable } from '../../lib/data';
+import { friendlyError, useSaveMutation, useSettings, useTable, useView } from '../../lib/data';
 import { useBusiness } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
 import { MakerWorldLink, MakerWorldRecipe, useMakerWorldImport } from './MakerWorldImport';
+import { PriceField } from './PriceField';
 
 export function ProductForm({
   product,
@@ -22,6 +23,7 @@ export function ProductForm({
   const tags = useTable('tags', 'sort_order');
   const productTags = useTable('product_tags', 'product_id');
   const settings = useSettings();
+  const productCosts = useView('product_costs');
 
   const [code, setCode] = useState(product?.code ?? '');
   const [name, setName] = useState(product?.name ?? '');
@@ -37,14 +39,45 @@ export function ProductForm({
 
   // Lo autocompletado por una importación anterior se puede reemplazar; lo escrito a mano, no.
   const filled = useRef({ code: '', name: '' });
-  const importer = useMakerWorldImport((design, filamentCount) => {
+  const importer = useMakerWorldImport((_design, importedName, filamentCount) => {
     const previous = filled.current;
-    const next = { code: suggestProductCode(design.title), name: design.title };
+    const nextName = !name || name === previous.name ? importedName : name;
+    const next = { code: suggestProductCode(nextName), name: importedName };
     filled.current = next;
     setCode((v) => (!v || v === previous.code ? next.code : v));
-    setName((v) => (!v || v === previous.name ? next.name : v));
+    setName(nextName);
     if (filamentCount > 1) setColorSlots((v) => v || filamentCount);
   });
+
+  /** Con un diseño importado, el código sigue al nombre salvo que se haya escrito a mano. */
+  function changeName(value: string) {
+    setName(value);
+    if (!importer.design || (code && code !== filled.current.code)) return;
+    const next = suggestProductCode(value);
+    filled.current.code = next;
+    setCode(next);
+  }
+
+  /** Alterna entre la traducción y el título original; sigue contando como autocompletado. */
+  function pickName(value: string) {
+    filled.current.name = value;
+    changeName(value);
+  }
+
+  const savedCost = productCosts.data?.find((c) => c.product_id === product?.id);
+  const importedCost = importer.unitCost;
+  const suggested = product
+    ? (savedCost?.unit_cost ?? 0) > 0
+      ? (savedCost?.suggested_price ?? null)
+      : null
+    : importedCost != null && importedCost > 0
+      ? suggestedPrice(importedCost, settings.data?.target_margin ?? 0.5)
+      : null;
+  const missingForPrice = product
+    ? 'Sin sugerido: falta una receta con costo'
+    : importer.design
+      ? 'Sugerido: elegí materiales con costo'
+      : 'Sugerido: al importar o cargar una receta';
 
   const currentTags = selectedTags ?? (productTags.data ?? []).filter((t) => t.product_id === product?.id).map((t) => t.tag_id);
   const groups = [...new Set((tags.data ?? []).map((t) => t.tag_group))];
@@ -141,17 +174,29 @@ export function ProductForm({
           <Field label="Código" hint="Corto, para el SKU">
             <Input value={code} maxLength={12} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="PULPO" />
           </Field>
-          <Field label="Nombre" className="col-span-2">
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Pulpo articulado" />
-          </Field>
+          <div className="col-span-2 space-y-1.5">
+            <Field label="Nombre">
+              <Input value={name} onChange={(e) => changeName(e.target.value)} placeholder="Pulpo articulado" />
+            </Field>
+            {importer.design && importer.translatedName && (
+              <p className="text-xs break-words text-muted">
+                Original: {importer.design.title}{' '}
+                <button
+                  type="button"
+                  className="font-semibold text-accent-text hover:underline"
+                  onClick={() => pickName(name === importer.design!.title ? importer.translatedName! : importer.design!.title)}
+                >
+                  {name === importer.design.title ? 'Usar traducción' : 'Usar original'}
+                </button>
+              </p>
+            )}
+          </div>
           <Field label="Categoría" className="col-span-2">
             <Select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
               <Options items={categories.data} empty="Sin categoría" />
             </Select>
           </Field>
-          <Field label="Precio de lista">
-            <NumberInput allowEmpty min={0} value={price} onChange={setPrice} />
-          </Field>
+          <PriceField value={price} onChange={setPrice} suggested={suggested} missing={missingForPrice} />
         </div>
 
         <div className="grid grid-cols-3 gap-3">

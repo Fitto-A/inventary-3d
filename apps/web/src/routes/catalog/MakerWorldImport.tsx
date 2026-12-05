@@ -4,11 +4,13 @@ import { ExternalLink } from 'lucide-react';
 import {
   formatMinutes,
   importedRecipe,
+  importedUnitCost,
   makerWorldUrl,
   matchMaterial,
   profileTotals,
   selectPlates,
   sumPlates,
+  translateToSpanish,
   type MakerWorldDesign,
 } from '@inv3d/core';
 import { DurationInput, Field, NumberInput, Select } from '../../components/forms';
@@ -17,17 +19,20 @@ import { Button, ErrorMessage, Input } from '../../components/ui';
 import { useTable } from '../../lib/data';
 import { fetchMakerWorldDesign } from '../../lib/makerworld';
 import { usePrinterModels } from '../../lib/references';
+import { useCostInputs } from '../costs/RecipeForm';
 
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
 /** Estado de la importación dentro del alta de un producto. */
-export function useMakerWorldImport(onFetched: (design: MakerWorldDesign, filamentCount: number) => void) {
+export function useMakerWorldImport(onFetched: (design: MakerWorldDesign, name: string, filamentCount: number) => void) {
   const materials = useTable('materials');
   const printers = useTable('printers');
   const models = usePrinterModels();
+  const costs = useCostInputs();
 
   const [url, setUrl] = useState('');
   const [design, setDesign] = useState<MakerWorldDesign | null>(null);
+  const [spanishTitle, setSpanishTitle] = useState('');
   const [profileId, setProfileId] = useState(0);
   const [units, setUnits] = useState<number | null>(1);
   // null / ausente = el valor importado; lo demás es una corrección a mano.
@@ -41,16 +46,20 @@ export function useMakerWorldImport(onFetched: (design: MakerWorldDesign, filame
   }
 
   const request = useMutation({
-    mutationFn: fetchMakerWorldDesign,
+    mutationFn: async (link: string) => {
+      const fetched = await fetchMakerWorldDesign(link);
+      return { design: fetched, name: await translateToSpanish(fetched.title) };
+    },
     onMutate: () => setDesign(null),
-    onSuccess: (result) => {
+    onSuccess: ({ design: result, name }) => {
       setDesign(result);
+      setSpanishTitle(name);
       setProfileId(result.selectedProfileId);
       setUnits(1);
       setChosen({});
       resetEdits();
       const profile = result.profiles.find((p) => p.id === result.selectedProfileId)!;
-      onFetched(result, sumPlates(profile.plates).filamentCount);
+      onFetched(result, name, sumPlates(profile.plates).filamentCount);
     },
   });
 
@@ -78,6 +87,9 @@ export function useMakerWorldImport(onFetched: (design: MakerWorldDesign, filame
       setUrl('');
     },
     design,
+    /** El título en español, o null si no hay nada distinto del original. */
+    translatedName: design && spanishTitle !== design.title ? spanishTitle : null,
+    unitCost: importedUnitCost({ minutes, byType }, units ?? 0, materialByType, costs.materialCost, costs.printerHourly(null)),
     profile,
     selection,
     printerModel,
@@ -145,7 +157,7 @@ export function MakerWorldLink({ importer }: { importer: Importer }) {
                   Ver diseño
                   <ExternalLink className="size-3.5" />
                 </a>
-                <button type="button" className="text-muted hover:underline" onClick={importer.clear}>
+                <button type="button" className="font-medium text-accent-text hover:underline" onClick={importer.clear}>
                   Quitar importación
                 </button>
               </div>
